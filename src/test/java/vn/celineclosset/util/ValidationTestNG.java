@@ -2,6 +2,10 @@ package vn.celineclosset.util;
 
 import static org.testng.Assert.*;
 
+import java.lang.reflect.Method;
+
+import org.testng.SkipException;
+import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
@@ -11,6 +15,13 @@ import org.testng.annotations.Test;
  * Eclipse: chuot phai testng.xml -> Run As -> TestNG Suite (can plugin TestNG).
  */
 public class ValidationTestNG {
+
+    /** Theo CHAY_TC trong BaseTest: NG khong duoc chon thi bo qua (khong hien trong bao cao). */
+    @BeforeMethod(alwaysRun = true)
+    public void chonTC(Method m) {
+        if (!celine.base.KiemSoatTest.duocChon(m.getName().split("_")[0]))
+            throw new SkipException("khong nam trong danh sach TC duoc chon");
+    }
 
     @DataProvider(name = "sdt")
     Object[][] sdt() {

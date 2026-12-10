@@ -16,13 +16,31 @@ public class KiemSoatTest implements ExecutionCondition, TestExecutionExceptionH
 
     @Override
     public ConditionEvaluationResult evaluateExecutionCondition(ExtensionContext ctx) {
-        String chon = BaseTest.CHAY_TC.isBlank() ? System.getProperty("tc", "") : BaseTest.CHAY_TC;
-        String ma = ctx.getTestMethod().map(m -> m.getName().split("_")[0].toUpperCase()).orElse(null);
-        if (ma == null || chon.isBlank()) return ConditionEvaluationResult.enabled("chay tat ca");
-        for (String tc : chon.toUpperCase().split("[,; ]+"))
-            if (tc.equals(ma)) return ConditionEvaluationResult.enabled("duoc chon");
+        String ma = ctx.getTestMethod().map(m -> m.getName().split("_")[0]).orElse(null);
+        if (ma == null || duocChon(ma)) return ConditionEvaluationResult.enabled("duoc chon");
         return ConditionEvaluationResult.disabled("khong nam trong danh sach TC duoc chon");
     }
+
+    /** Danh sach ma duoc chon: BaseTest.CHAY_TC, neu de trong thi lay -Dtc=... ; rong = chay tat ca. */
+    static String danhSach() { return BaseTest.CHAY_TC.isBlank() ? System.getProperty("tc", "") : BaseTest.CHAY_TC; }
+
+    /** Ma TC (vd "TC02", "UT5", "NG01") co duoc chon khong. Chap nhan "TC2" = "TC02" (so so theo gia tri). */
+    public static boolean duocChon(String ma) {
+        String chon = danhSach();
+        if (chon.isBlank()) return true;
+        for (String tc : chon.split("[,; ]+"))
+            if (!tc.isBlank() && chuan(tc).equals(chuan(ma))) return true;
+        return false;
+    }
+
+    /** "tc2" -> "TC2", "TC002" -> "TC2" */
+    static String chuan(String ma) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("([A-Za-z]+)0*(\\d+)").matcher(ma.trim());
+        return m.matches() ? m.group(1).toUpperCase() + m.group(2) : ma.trim().toUpperCase();
+    }
+
+    /** Dang chon chay rieng mot so TC (CHAY_TC hoac -Dtc khong rong). */
+    public static boolean dangLoc() { return !danhSach().isBlank(); }
 
     static void doiThanhFail(Throwable t) throws Throwable {
         if (t instanceof AssertionError) throw t;

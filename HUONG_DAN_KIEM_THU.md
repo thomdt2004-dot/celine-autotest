@@ -49,13 +49,13 @@ testng.xml                             chạy riêng TestNG (nếu cài plugin T
 2. **Unit test (không cần mở web):** chuột phải package `vn.celineclosset` → `Run As → JUnit Test`.
 3. **Selenium:** bật web trên Tomcat, rồi chuột phải package `celine.tests` → `Run As → JUnit Test`.
    Web ở địa chỉ khác thì sửa `URL` trong `BaseTest.java` hoặc thêm VM argument `-Dbase.url=http://localhost:8080/TenKhac/`.
-4. **Chạy TC thầy chỉ định:** mở `BaseTest.java`, sửa `CHAY_TC = "TC02, UT05, TC51";` → Ctrl+S → chuột phải `src/test/java` → `Run As → JUnit Test`. TC không được chọn hiện **Skipped**. Để `""` = chạy tất cả.
+4. **Chạy TC thầy chỉ định:** mở `BaseTest.java`, sửa `CHAY_TC = "TC02, UT05, TC51";` → Ctrl+S → chuột phải `src/test/java` → `Run As → JUnit Test`. Gõ `TC2` hay `TC02` đều được. TC không được chọn sẽ **không chạy và không có trong báo cáo** (Console, Extent, ảnh chụp); TestNG (NG01–NG03) cũng theo `CHAY_TC`. Để `""` = chạy tất cả.
 5. Máy yếu: thêm VM argument `-Dheadless=true` để Chrome chạy ẩn (vẫn chụp ảnh).
    Khi chạy có giao diện, Chrome tự phóng to cửa sổ, thu nhỏ nội dung còn 80% cho thấy trọn trang (`-Dzoom=0.9` để to hơn) và cuộn tới ô đang nhập.
    Muốn xem chậm từng bước để demo: `-DstepDelayMs=500` (nghỉ 0,5 giây sau mỗi bước).
 6. Xong → chuột phải project → Refresh: `reports/ExtentReport.html` (mở bằng Chrome) và ảnh chụp chia 2 folder:
    `screenshots/pass/` (TC đạt, tên `..._PASS.png`) và `screenshots/fail/` (TC phát hiện bug, tên `..._FAIL.png`).
-7. **Báo cáo ra Console:** mỗi test in 1 dòng `[PASS]` / `[FAIL] … -> lý do`, cuối cùng in `TONG KET: … | Pass … | Fail …` và danh sách bug.
+7. **Báo cáo ra Console:** mỗi test in 1 dòng `[PASS]` / `[FAIL] … -> lý do`, cuối cùng in **1 dòng** `TONG KET: … | Pass … | Fail …` cho cả lần chạy (chỉ tính test được chọn) và danh sách bug.
 
 ## 5. Chạy bằng Maven (giống CI)
 ```
