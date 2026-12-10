@@ -3,3 +3,7 @@ reports/
 screenshots/
 *.class
 .DS_Store
+/.idea/
+*.iml
+*.log
+.env

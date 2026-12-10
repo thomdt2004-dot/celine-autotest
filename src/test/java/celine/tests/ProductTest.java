@@ -9,7 +9,7 @@ import org.openqa.selenium.support.ui.Select;
 
 import celine.base.BaseTest;
 
-/** SAN PHAM - TIM KIEM - DANH MUC - CHI TIET: TC27 - TC38 (TC37 phat hien bug -> FAIL) */
+/** SAN PHAM - TIM KIEM - DANH MUC - CHI TIET: TC27 - TC38 (TC37, TC38 phat hien bug -> FAIL) */
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 public class ProductTest extends BaseTest {
 
@@ -22,7 +22,7 @@ public class ProductTest extends BaseTest {
     @Test @Order(28) @Tag("smoke") @DisplayName("TC28 - Trang san pham hien danh sach")
     void TC28_danhSachSanPham() {
         open("products");
-        assertEquals("Shop Online", text(H1));
+        assertEquals("THỜI TRANG CÔNG SỞ", text(H1).toUpperCase());
         assertTrue(count(CARD) > 0, "Khong co san pham nao");
     }
 
@@ -79,7 +79,8 @@ public class ProductTest extends BaseTest {
         cat.selectByIndex(1);
         String ten = cat.getFirstSelectedOption().getText().trim();
         click(FILTER_BTN);
-        assertEquals(ten, text(H1), "Tieu de khong doi theo danh muc");
+        assertEquals(ten.toUpperCase(), text(H1).toUpperCase(), "Tieu de khong doi theo danh muc");
+        assertTrue(count(CARD) > 0, "Danh muc khong co san pham nao");
         for (WebElement c : driver.findElements(CARD))
             assertEquals(ten.toUpperCase(), c.findElement(CARD_CATEGORY).getText().trim().toUpperCase(), "Co san pham sai danh muc");
     }
@@ -92,18 +93,20 @@ public class ProductTest extends BaseTest {
         click(first);
         assertEquals(ten, text(H1), "Mo sai san pham");
         assertTrue(money(text(DETAIL_PRICE)) > 0, "Thieu gia");
-        assertEquals(4, count(DETAIL_LIST), "Thieu mau sac / kich thuoc / chat lieu / ton kho");
+        assertTrue(count(DETAIL_SIZE) > 0, "Thieu lua chon size");
+        assertTrue(has(DETAIL_ADD), "Thieu nut Them vao gio");
     }
 
-    @Test @Order(37) @DisplayName("TC37 - [BUG] Ma san pham khong hop le tren URL")
-    void TC37_idKhongHopLe() {
-        open("product-detail?id=abc");
-        assertFalse(serverError(), "BUG: product-detail?id=abc lam web loi HTTP 500");
+    @Test @Order(37) @DisplayName("TC37 - [BUG] Ma danh muc khong hop le tren URL")
+    void TC37_danhMucKhongHopLe() {
+        open("products?cat=abc");
+        assertFalse(serverError(), "BUG: products?cat=abc lam web loi HTTP 500 (NumberFormatException)");
     }
 
-    @Test @Order(38) @DisplayName("TC38 - San pham khong ton tai")
+    @Test @Order(38) @DisplayName("TC38 - [BUG] San pham khong ton tai")
     void TC38_sanPhamKhongTonTai() {
         open("product-detail?id=999999");
-        assertTrue(pageHas("Không tìm thấy sản phẩm."), "Khong thay thong bao: " + "Không tìm thấy sản phẩm.");
+        assertFalse(serverError(), "BUG: product-detail?id=999999 lam web loi HTTP 500 thay vi bao khong tim thay");
+        assertTrue(pageHas("Không tìm thấy sản phẩm."), "Khong thay thong bao: Không tìm thấy sản phẩm.");
     }
 }

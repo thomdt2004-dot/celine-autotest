@@ -3,21 +3,20 @@ package celine.tests;
 import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.*;
-import org.openqa.selenium.By;
-import org.openqa.selenium.WebElement;
-import org.openqa.selenium.support.ui.Select;
+import org.openqa.selenium.JavascriptExecutor;
 
 import celine.base.BaseTest;
 
-/** GIO HANG - DAT HANG: TC39 - TC50 (TC50 phat hien bug -> FAIL) */
+/** GIO HANG - THANH TOAN: TC39 - TC50 (TC50 phat hien bug -> FAIL) */
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 public class CartCheckoutTest extends BaseTest {
 
-    @Test @Order(39) @Tag("smoke") @DisplayName("TC39 - Them san pham tu trang danh sach")
+    @Test @Order(39) @Tag("smoke") @DisplayName("TC39 - Them nhanh san pham tu trang danh sach")
     void TC39_themTuDanhSach() {
         loginWithEmptyCart();
         open("products");
-        click(driver.findElement(CARD).findElement(By.cssSelector("form button")));
+        click(driver.findElement(CARD).findElement(CARD_ADD));
+        waitCartToast();
         assertEquals("1", text(CART_BADGE), "Icon gio hang khong hien so 1");
         open("cart");
         assertEquals(1, count(CART_ROW));
@@ -32,7 +31,7 @@ public class CartCheckoutTest extends BaseTest {
         assertEquals(money(cells(3).get(0).getText()) * 3, money(cells(5).get(0).getText()), "Thanh tien != don gia x 3");
     }
 
-    @Test @Order(41) @DisplayName("TC41 - Them trung san pham thi cong don so luong")
+    @Test @Order(41) @DisplayName("TC41 - Them trung san pham (cung size) thi cong don so luong")
     void TC41_themTrung() {
         loginWithEmptyCart();
         addToCart(1, 1);
@@ -56,7 +55,7 @@ public class CartCheckoutTest extends BaseTest {
         loginWithEmptyCart();
         addToCart(1, 1);
         open("cart");
-        ((org.openqa.selenium.JavascriptExecutor) driver).executeScript("window.confirm = () => true");
+        ((JavascriptExecutor) driver).executeScript("window.confirm = () => true");
         click(REMOVE);
         assertEquals(0, count(CART_ROW));
         assertTrue(pageHas("Giỏ hàng đang trống"), "Khong thay thong bao gio trong");
@@ -78,14 +77,14 @@ public class CartCheckoutTest extends BaseTest {
         assertTrue(urlHas("/login"), "Chua dang nhap van vao duoc gio hang");
     }
 
-    @Test @Order(46) @DisplayName("TC46 - Ap dung voucher CELINE10 (giam 10%, toi da 100.000d)")
+    @Test @Order(46) @DisplayName("TC46 - Ap dung voucher CELINE10 (giam 10%, toi da 100.000d, don tu 500.000d)")
     void TC46_voucherHopLe() {
         loginWithEmptyCart();
         addToCart(2, 1);
         goCheckout("CELINE10");
         long tamTinh = summary("Tạm tính");
         long giam = Math.min(tamTinh / 10, 100000);
-        assertEquals(giam, summary("Giảm giá"));
+        assertEquals(giam, summary("Voucher"));
         assertEquals(tamTinh - giam, summary("Tổng thanh toán"));
     }
 
@@ -94,7 +93,7 @@ public class CartCheckoutTest extends BaseTest {
         loginWithEmptyCart();
         addToCart(2, 1);
         goCheckout("SAIMA123");
-        assertTrue(pageHas("Mã voucher không hợp lệ."), "Khong thay thong bao: " + "Mã voucher không hợp lệ.");
+        assertTrue(pageHas("Mã không hợp lệ"), "Khong thay thong bao ma voucher khong hop le");
         assertEquals(summary("Tạm tính"), summary("Tổng thanh toán"), "Voucher sai nhung van giam tien");
     }
 
@@ -103,8 +102,7 @@ public class CartCheckoutTest extends BaseTest {
         loginWithEmptyCart();
         addToCart(3, 1);
         goCheckout(null);
-        type(PHONE, "0900000003");
-        type(ADDRESS, "12 Nguyen Tat Thanh, Phan Thiet");
+        fillShipping("Lê Minh Anh", "0900000006");
         click(ORDER_BTN);
         assertTrue(urlHas("orders?success="), "Khong chuyen sang trang Don hang");
         assertTrue(pageHas("Đặt hàng thành công"), "Khong thay thong bao dat hang thanh cong");
@@ -115,20 +113,19 @@ public class CartCheckoutTest extends BaseTest {
         loginWithEmptyCart();
         addToCart(3, 1);
         goCheckout(null);
-        type(PHONE, "");
+        fillShipping("Lê Minh Anh", "");
         click(ORDER_BTN);
         assertTrue(urlHas("/checkout"), "Thieu SDT van dat hang duoc");
         assertFalse(browserMsg(PHONE).isEmpty());
     }
 
-    @Test @Order(50) @DisplayName("TC50 - [BUG] Dat hang voi So dien thoai chua chu")
-    void TC50_sdtChuaChu() {
+    @Test @Order(50) @DisplayName("TC50 - [BUG] Dat hang voi Ho ten nguoi nhan toan khoang trang")
+    void TC50_nguoiNhanToanKhoangTrang() {
         loginWithEmptyCart();
         addToCart(3, 1);
         goCheckout(null);
-        type(PHONE, "abcxyz");
-        type(ADDRESS, "12 Nguyen Tat Thanh, Phan Thiet");
+        fillShipping("     ", "0900000006");
         click(ORDER_BTN);
-        assertTrue(urlHas("/checkout"), "BUG: SDT 'abcxyz' van dat hang thanh cong");
+        assertFalse(urlHas("orders?success="), "BUG: Ho ten nguoi nhan toan khoang trang van dat hang thanh cong");
     }
 }

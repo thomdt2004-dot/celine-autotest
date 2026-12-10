@@ -3,10 +3,10 @@
 <suite name="Celine Closet - TestNG">
     <test name="Smoke">
         <groups><run><include name="smoke"/></run></groups>
-        <classes><class name="vn.celineclosset.dao.VoucherTestNG"/></classes>
+        <classes><class name="vn.celineclosset.util.ValidationTestNG"/></classes>
     </test>
     <test name="Unit">
         <groups><run><include name="unit"/></run></groups>
-        <classes><class name="vn.celineclosset.dao.VoucherTestNG"/></classes>
+        <classes><class name="vn.celineclosset.util.ValidationTestNG"/></classes>
     </test>
 </suite>

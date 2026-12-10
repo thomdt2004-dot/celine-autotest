@@ -30,30 +30,36 @@ public class BaseTest {
     public static final String CHAY_TC = "";
 
     // ===================== CAU HINH (doi khi chay: -Dbase.url=...) =====================
-    // Context root trong Eclipse la "Celine Closet" -> co dau cach -> %20
-    protected static final String URL = cfg("base.url", "http://localhost:8080/Celine%20Closet/");
-    protected static final String CUSTOMER = cfg("customer.email", "customer@demo.vn"), PASS = cfg("customer.pass", "123456");
-    protected static final String ADMIN = "admin@celineclosset.vn", ADMIN_PASS = "admin123";
+    // Context root cua web la "celine-closset-web" (xem .settings/org.eclipse.wst.common.component)
+    protected static final String URL = cfg("base.url", "http://localhost:8080/celine-closset-web/");
+    // Tai khoan mau trong database/CELINE_CLOSET_DATABASE.sql
+    protected static final String CUSTOMER = cfg("customer.email", "customer@demo.vn"), PASS = cfg("customer.pass", "Customer@123");
+    protected static final String ADMIN = "admin@celineclosset.vn", ADMIN_PASS = "Admin@123";
+    protected static final String NEW_PASS = "Test@1234";            // mat khau hop le: 8-32 ky tu, hoa, thuong, so, ky tu dac biet
 
-    // ===================== LOCATOR (theo login.jsp, register.jsp, products.jsp, cart.jsp...) =====================
+    // ===================== LOCATOR (theo login.jsp, register.jsp, header.jsp, products.jsp, cart.jsp, checkout.jsp) =====================
     protected static final By
-        EMAIL = By.name("email"), PASSWORD = By.name("password"), HO_TEN = By.name("hoTen"), SDT = By.name("soDienThoai"),
-        AUTH_BTN = By.cssSelector("form.auth-card button"),
+        EMAIL = By.name("email"), PASSWORD = By.name("password"), CONFIRM_PASS = By.name("confirmPassword"),
+        HO_TEN = By.name("hoTen"), SDT = By.name("soDienThoai"),
+        AUTH_BTN = By.cssSelector("form.auth-card button[type='submit']"),
         ALERT_ERROR = By.cssSelector(".alert.error, .alert.danger"), ALERT_SUCCESS = By.cssSelector(".alert.success"),
-        LOGOUT_LINK = By.cssSelector(".nav-right a[href$='/logout']"), LOGIN_LINK = By.cssSelector(".nav-right a[href$='/login']"),
-        CART_BADGE = By.cssSelector(".cart-badge"),
-        CARD = By.cssSelector("article.product-card"), CARD_NAME = By.cssSelector("h3 a"),
-        CARD_PRICE = By.cssSelector(".product-info p"), CARD_CATEGORY = By.cssSelector(".product-info > span"),
-        SEARCH = By.cssSelector(".filter-box input[name='q']"), CATEGORY_SELECT = By.cssSelector(".filter-box select[name='cat']"),
-        FILTER_BTN = By.cssSelector(".filter-box button"), EMPTY_BOX = By.cssSelector(".empty-box"), H1 = By.tagName("h1"),
-        DETAIL_PRICE = By.cssSelector(".detail-copy .price"), DETAIL_LIST = By.cssSelector(".detail-list li"),
-        DETAIL_QTY = By.cssSelector("form.add-form input[name='quantity']"), DETAIL_ADD = By.cssSelector("form.add-form button"),
+        LOGOUT_LINK = By.cssSelector("a.account-logout-link"), LOGIN_LINK = By.cssSelector(".kk-nav-right a.header-account-link[href$='/login']"),
+        CART_BADGE = By.cssSelector(".header-cart-link b"), CART_TOAST = By.cssSelector("[data-cart-toast].show"),
+        CARD = By.cssSelector("article.fashion-product-card"), CARD_NAME = By.cssSelector("h3 a"),
+        CARD_PRICE = By.cssSelector(".fashion-price b"), CARD_CATEGORY = By.cssSelector(".fashion-product-info > small"),
+        CARD_ADD = By.cssSelector("button.fashion-add-btn"),
+        SEARCH = By.id("filterKeyword"), CATEGORY_SELECT = By.id("filterCategory"),
+        FILTER_BTN = By.cssSelector("button.filter-submit"), EMPTY_BOX = By.cssSelector(".empty-box"), H1 = By.tagName("h1"),
+        DETAIL_PRICE = By.cssSelector(".detail-price-row strong"), DETAIL_SIZE = By.cssSelector("[data-size-options] button[data-size]"),
+        DETAIL_PLUS = By.cssSelector("[data-qty-plus]"), DETAIL_QTY = By.cssSelector("form[data-product-form] input[name='quantity']"),
+        DETAIL_ADD = By.cssSelector("button.add-to-cart-primary"),
         CART_ROW = By.cssSelector("table.cart-table tbody tr"), CART_QTY = By.cssSelector(".qty-stepper > input"),
         PLUS = By.cssSelector(".qty-stepper form:last-of-type button"), REMOVE = By.cssSelector("button.link-danger"),
         CART_TOTAL = By.cssSelector(".cart-toolbar b"), CART_VOUCHER = By.cssSelector("#checkoutForm input[name='voucherCode']"),
         BUY_BTN = By.cssSelector("#checkoutForm button"),
-        RECEIVER = By.name("hoTenNhan"), PHONE = By.name("phone"), ADDRESS = By.name("address"),
-        ORDER_BTN = By.cssSelector("form.checkout-form button"), SUMMARY = By.cssSelector(".order-summary");
+        RECEIVER = By.name("hoTenNhan"), PHONE = By.name("phone"),
+        AREA = By.name("addressArea"), ADDRESS = By.name("addressDetail"),
+        ORDER_BTN = By.cssSelector("button.checkout-submit"), PAYABLE = By.id("payableTotalValue");
 
     // ===================== Phan duoi KHONG can sua =====================
     static final ExtentReports extent = new ExtentReports();
@@ -68,7 +74,8 @@ public class BaseTest {
         test = extent.createTest(info.getDisplayName());
         ChromeOptions op = new ChromeOptions().addArguments("--lang=vi", "--window-size=1366,1300", "--incognito"); // an danh: tat trinh quan ly mat khau
         op.setUnhandledPromptBehaviour(UnexpectedAlertBehaviour.ACCEPT);   // tu bam OK hop thoai alert/confirm
-        if (Boolean.getBoolean("headless")) op.addArguments("--headless=new");
+        if (Boolean.getBoolean("headless")) op.addArguments("--headless=new", "--no-sandbox", "--disable-dev-shm-usage");
+        if (!cfg("chrome.bin", "").isBlank()) op.setBinary(cfg("chrome.bin", ""));
         driver = new ChromeDriver(op);                                       // Selenium Manager tu tai ChromeDriver
         wait = new WebDriverWait(driver, Duration.ofSeconds(10));
     }
@@ -183,14 +190,20 @@ public class BaseTest {
         click(AUTH_BTN);
     }
 
+    /** Da dang nhap = header co link "Dang xuat" (nam trong menu tai khoan). */
     protected boolean loggedIn() { return count(LOGOUT_LINK) > 0; }
 
-    protected void register(String name, String email, String phone, String pass) {
+    protected void logout() { open("logout"); }
+
+    protected void register(String name, String email, String phone, String pass) { register(name, email, phone, pass, pass); }
+
+    protected void register(String name, String email, String phone, String pass, String confirm) {
         open("register");
         type(HO_TEN, name);
         type(EMAIL, email);
         type(SDT, phone);
         type(PASSWORD, pass);
+        type(CONFIRM_PASS, confirm);
         click(AUTH_BTN);
     }
 
@@ -206,34 +219,51 @@ public class BaseTest {
     protected void loginWithEmptyCart() {
         login(CUSTOMER, PASS);
         open("cart");
-        ((JavascriptExecutor) driver).executeScript("window.confirm = () => true");
         for (int i = 0; i < 15 && count(REMOVE) > 0; i++) {
-            click(REMOVE);
             ((JavascriptExecutor) driver).executeScript("window.confirm = () => true");
+            click(REMOVE);
         }
     }
 
-    /** Them san pham (theo ma) voi so luong qty tu trang chi tiet, roi mo gio hang. */
+    /** Trang chi tiet: chon size dau tien, bam + de dat so luong qty, bam "Them vao gio" (AJAX) va cho thong bao. */
     protected void addToCart(int productId, int qty) {
         open("product-detail?id=" + productId);
-        type(DETAIL_QTY, String.valueOf(qty));
+        click(DETAIL_SIZE);
+        for (int i = 1; i < qty; i++) click(DETAIL_PLUS);
         click(DETAIL_ADD);
+        waitCartToast();
+    }
+
+    /** Cho thong bao "Da them san pham vao gio hang." (gio hang them bang AJAX, khong tai lai trang). */
+    protected void waitCartToast() {
+        wait.until(d -> {
+            var t = d.findElements(By.cssSelector("[data-cart-toast]"));
+            return !t.isEmpty() && !t.get(0).getText().isBlank() && !t.get(0).getText().startsWith("Đang");
+        });
     }
 
     protected List<WebElement> cells(int column) {
         return driver.findElements(By.cssSelector("table.cart-table tbody tr td:nth-child(" + column + ")"));
     }
 
-    /** Tu gio hang: nhap voucher (neu co) va bam "Mua san pham da chon" -> sang trang Dat hang. */
+    /** Tu gio hang: nhap voucher (neu co) va bam "Mua san pham da chon" -> sang trang Thanh toan. */
     protected void goCheckout(String voucher) {
         open("cart");
         if (voucher != null) type(CART_VOUCHER, voucher);
         click(BUY_BTN);
     }
 
-    /** So tien trong khung "Don hang cua ban": label = "Tạm tính", "Giảm giá" hoac "Tổng thanh toán". */
+    /** Dien thong tin giao hang hop le o trang Thanh toan. */
+    protected void fillShipping(String receiver, String phone) {
+        type(RECEIVER, receiver);
+        type(PHONE, phone);
+        type(AREA, "Phường Phú Thủy, Phan Thiết, Bình Thuận");
+        type(ADDRESS, "12 Nguyễn Tất Thành");
+    }
+
+    /** So tien trong khung "Don hang cua ban": label = "Tạm tính", "Voucher" hoac "Tổng thanh toán". */
     protected long summary(String label) {
-        if (label.startsWith("Tổng")) return money(text(By.cssSelector(".order-summary > h3:last-of-type")));
-        return money(text(By.xpath("//aside[contains(@class,'order-summary')]/p[span[contains(.,'" + label + "')]]/b")));
+        if (label.startsWith("Tổng")) return money(text(PAYABLE));
+        return money(text(By.xpath("//div[contains(@class,'summary-totals')]/p[span[normalize-space()='" + label + "']]/b")));
     }
 }

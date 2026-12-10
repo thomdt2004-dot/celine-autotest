@@ -64,8 +64,33 @@
 <section class="admin-card">
     <div class="admin-toolbar">
         <div>
-            <h2>Doanh thu theo ngày</h2>
+            <h2>Biểu đồ cột doanh thu theo ngày</h2>
             <p>Chỉ tính tiền của các đơn có trạng thái thanh toán <b>PAID</b> và đơn chưa bị hủy.</p>
+        </div>
+    </div>
+    <div class="column-chart-scroll report-chart-scroll">
+        <div class="column-chart report-column-chart" role="img" aria-label="Biểu đồ cột doanh thu theo ngày">
+            <c:forEach var="r" items="${revenueByDate}">
+                <div class="column-chart-item" title="${r.ngay}: ${r.doanhThu} đồng">
+                    <b class="column-value"><fmt:formatNumber value="${r.doanhThu}" type="number" groupingUsed="true" />đ</b>
+                    <div class="column-track">
+                        <i class="column-bar" style="--bar-height:${r.barPercent}%"></i>
+                    </div>
+                    <span class="column-label">${r.ngay}</span>
+                </div>
+            </c:forEach>
+        </div>
+        <c:if test="${empty revenueByDate}">
+            <div class="empty-box">Chưa có dữ liệu doanh thu trong khoảng thời gian này.</div>
+        </c:if>
+    </div>
+</section>
+
+<section class="admin-card">
+    <div class="admin-toolbar">
+        <div>
+            <h2>Bảng doanh thu theo ngày</h2>
+            <p>Số liệu chi tiết dùng để đối chiếu với biểu đồ cột phía trên.</p>
         </div>
     </div>
     <table class="data-table">
@@ -115,12 +140,14 @@
         </table>
     </div>
     <div>
-        <h2>Sản phẩm bán chạy</h2>
+        <h2>Top 10 sản phẩm bán chạy</h2>
+        <p>Xếp hạng theo số lượng đã bán của các đơn đã thanh toán và chưa bị hủy.</p>
         <table class="data-table">
-            <thead><tr><th>Sản phẩm</th><th>Danh mục</th><th>SL bán</th><th>Doanh thu</th></tr></thead>
+            <thead><tr><th>Hạng</th><th>Sản phẩm</th><th>Danh mục</th><th>SL bán</th><th>Doanh thu</th></tr></thead>
             <tbody>
-            <c:forEach var="p" items="${topProducts}">
+            <c:forEach var="p" items="${topProducts}" varStatus="rank">
                 <tr>
+                    <td><b>#${rank.index + 1}</b></td>
                     <td><a class="link-btn" href="${ctx}/admin/products?edit=${p.maSP}#productFormBox">${p.tenSP}</a></td>
                     <td>
                         <a class="link-btn" href="${ctx}/admin/categories?edit=${p.maDM}#categoryFormBox">${p.tenDM}</a>
@@ -130,7 +157,7 @@
                 </tr>
             </c:forEach>
             <c:if test="${empty topProducts}">
-                <tr><td colspan="4">Chưa có dữ liệu.</td></tr>
+                <tr><td colspan="5">Chưa có sản phẩm từ đơn đã thanh toán trong khoảng thời gian này.</td></tr>
             </c:if>
             </tbody>
         </table>

@@ -16,9 +16,11 @@
 <thead><tr><th>Chọn</th><th>Sản phẩm</th><th>Đơn giá</th><th>Số lượng</th><th>Thành tiền</th><th>Thao tác</th></tr></thead>
 <tbody>
 <c:forEach var="i" items="${items}">
+
 <tr>
 <td><input class="cart-select" form="checkoutForm" type="checkbox" name="selectedItemId" value="${i.maCTGH}" checked></td>
-<td class="cart-product"><img src="${ctx}/${i.hinhAnh}?v=fontfix-clean-svg" alt="${i.tenSP}"><span>${i.tenSP}<small>${i.tenDM}</small></span></td>
+<c:set var="cartFallback" value="${ctx}/assets/images/fashion/card-01.jpg" />
+<td class="cart-product"><a class="cart-product-link" href="${ctx}/product-detail?id=${i.maSP}" title="Xem lại ${i.tenSP}"><c:choose><c:when test="${not empty i.hinhAnh}"><img class="js-fashion-image" src="${ctx}/${i.hinhAnh}" data-fallback="${cartFallback}" alt="${i.tenSP}"></c:when><c:otherwise><img class="js-fashion-image" src="${cartFallback}" alt="${i.tenSP}"></c:otherwise></c:choose><span>${i.tenSP}<small>${i.tenDM}</small><em>Xem chi tiết sản phẩm →</em></span></a></td>
 <td><fmt:formatNumber value="${i.donGia}" type="number" groupingUsed="true" />đ</td>
 <td>
     <div class="qty-stepper">

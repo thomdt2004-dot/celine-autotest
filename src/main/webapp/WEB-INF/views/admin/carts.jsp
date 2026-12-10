@@ -55,8 +55,10 @@
 <thead><tr><th>Sản phẩm</th><th>Danh mục</th><th>Đơn giá</th><th>Số lượng</th><th>Tồn kho</th><th>Thành tiền</th><th>Thao tác</th></tr></thead>
 <tbody>
 <c:forEach var="i" items="${items}">
+
 <tr>
-    <td class="cart-product"><img src="${ctx}/${i.hinhAnh}?v=fontfix-clean-svg" alt="${i.tenSP}"><a class="link-btn" href="${ctx}/admin/products?edit=${i.maSP}#productFormBox">${i.tenSP}</a></td>
+    <c:set var="adminCartFallback" value="${ctx}/assets/images/fashion/card-01.jpg" />
+<td class="cart-product"><c:choose><c:when test="${not empty i.hinhAnh}"><img class="js-fashion-image" src="${ctx}/${i.hinhAnh}" data-fallback="${adminCartFallback}" alt="${i.tenSP}"></c:when><c:otherwise><img class="js-fashion-image" src="${adminCartFallback}" alt="${i.tenSP}"></c:otherwise></c:choose><a class="link-btn" href="${ctx}/admin/products?edit=${i.maSP}#productFormBox">${i.tenSP}</a></td>
     <td><a class="link-btn" href="${ctx}/admin/categories?edit=${i.maDM}#categoryFormBox">${i.tenDM}</a></td>
     <td><fmt:formatNumber value="${i.donGia}" type="number" groupingUsed="true" />đ</td>
     <td>

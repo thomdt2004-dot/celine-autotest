@@ -17,7 +17,7 @@ import celine.base.BaseTest;
 public class AdminProductTest extends BaseTest {
 
     // Locator lay tu admin/products.jsp
-    static final By TEN = By.id("tenSP"), GIA = By.id("donGia"), TON = By.id("soLuongTon"), DANH_MUC = By.id("tenDM"),
+    static final By SKU = By.id("maSKU"), TEN = By.id("tenSP"), GIA = By.id("donGia"), TON = By.id("soLuongTon"), DANH_MUC = By.id("tenDM"),
             MAU = By.id("mauSac"), SIZE = By.id("kichThuoc"), TRANG_THAI = By.id("trangThai"),
             LUU = By.cssSelector("#productForm button[value='save']"), FORM_TITLE = By.id("productFormTitle"),
             ROW = By.cssSelector("table.data-table tbody tr");
@@ -29,7 +29,8 @@ public class AdminProductTest extends BaseTest {
     }
 
     /** Dien form va bam "Luu san pham". */
-    void dienForm(String ten, String gia, String ton) {
+    void dienForm(String sku, String ten, String gia, String ton) {
+        type(SKU, sku);
         type(TEN, ten);
         type(GIA, gia);
         type(TON, ton);
@@ -47,13 +48,13 @@ public class AdminProductTest extends BaseTest {
         String ten = "AUTO SP " + System.nanoTime();
         daTao.add(ten);
         open("admin/products");
-        dienForm(ten, "350000", "10");
+        dienForm("AUTO-" + System.nanoTime() % 100000000, ten, "350000", "10");
         return ten;
     }
 
     /** Mo trang admin co loc theo ten -> tra ve dong <tr> cua san pham (null neu khong thay). */
     By dong(String ten) {
-        return By.xpath("//table[contains(@class,'data-table')]/tbody/tr[td[3][normalize-space()='" + ten + "']]");
+        return By.xpath("//table[contains(@class,'data-table')]/tbody/tr[td[3]/strong[normalize-space()='" + ten + "']]");
     }
 
     void timTrongAdmin(String ten) {
@@ -69,7 +70,7 @@ public class AdminProductTest extends BaseTest {
                 Object xong = ((JavascriptExecutor) driver).executeScript("""
                         const ten = arguments[0];
                         for (const tr of document.querySelectorAll('table.data-table tbody tr')) {
-                          const t = tr.cells[2].textContent.trim();
+                          const t = (tr.cells[2].querySelector('strong') || tr.cells[2]).textContent.trim();
                           if (t === '' || ten.includes(t)) {
                             const f = [...tr.querySelectorAll('form')].find(f => f.querySelector("input[value='delete']"));
                             if (f) { f.submit(); return false; }
@@ -153,16 +154,16 @@ public class AdminProductTest extends BaseTest {
     void TC57_tenToanKhoangTrang() {
         moTrangAdmin();
         int truoc = count(ROW);
-        dienForm("     ", "100000", "5");
+        dienForm("AUTO-" + System.nanoTime() % 100000000, "     ", "100000", "5");
         open("admin/products");
         assertEquals(truoc, count(ROW), "He thong van luu san pham khong co ten (ten chi gom khoang trang)");
     }
 
-    @Test @Order(58) @DisplayName("TC58 - Khach hang khong vao duoc trang admin")
+    @Test @Order(58) @DisplayName("TC58 - Khach hang khong vao duoc trang admin (bi dua ve trang chu)")
     void TC58_khachKhongVaoAdmin() {
         login(CUSTOMER, PASS);
         open("admin/products");
         assertFalse(urlHas("/admin/products"), "Khach hang vao duoc trang quan tri");
-        assertTrue(urlHas("/login"), "Khong bi chuyen ve trang dang nhap");
+        assertTrue(urlHas("/home"), "Khong bi chuyen ve trang chu");
     }
 }

@@ -25,7 +25,18 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
+    env:
+      DB_PASSWORD: Celine@CI2026      # mat khau sa cua SQL Server tam thoi tren may CI (khong phai mat khau that)
+    services:
+      # SQL Server 2022 that (giong may sep), tu xoa khi job ket thuc
+      mssql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: Celine@CI2026
+        ports:
+          - 1433:1433
     steps:
       - name: Lay source code
         uses: actions/checkout@v4
@@ -47,7 +58,9 @@ jobs:
           if [ "$GROUP" = "all" ]; then echo "groups=" >> "$GITHUB_OUTPUT"; else echo "groups=$GROUP" >> "$GITHUB_OUTPUT"; fi
           echo "Nhom test: $GROUP"
 
-      - name: Khoi dong web Celine Closet (Tomcat 11 + H2)
+      - name: Tao database + khoi dong web Celine Closet (Tomcat 11 + SQL Server)
+        env:
+          MSSQL_CONTAINER: ${{ job.services.mssql.id }}
         run: bash ci/start-web.sh
 
       - name: Chay test (JUnit 5 + TestNG + Selenium headless)
@@ -57,6 +70,7 @@ jobs:
           -Dheadless=true
           -Dgroups="${{ steps.chon.outputs.groups }}"
           -Dtc="${{ github.event.inputs.tc }}"
+          -Dbase.url=http://localhost:8080/celine-closset-web/
           -Dmaven.test.failure.ignore=true
 
       - name: Tong ket ket qua
@@ -98,5 +112,5 @@ jobs:
           path: target/surefire-reports/
 
       - name: Log Tomcat (khi can debug)
-        if: failure()
-        run: tail -100 target/ci-web/tomcat/logs/catalina.out || true
+        if: always()
+        run: tail -100 target/ci-web/tomcat/logs/catalina.out; tail -150 target/ci-web/tomcat/logs/localhost.*.log || true

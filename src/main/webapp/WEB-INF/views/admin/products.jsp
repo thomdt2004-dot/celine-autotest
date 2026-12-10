@@ -9,6 +9,7 @@
     <p>Thêm sản phẩm, sửa sản phẩm, ẩn/hiện và xóa sản phẩm.</p>
 </div>
 
+<c:if test="${param.saved == '1'}"><div class="alert success admin-save-notice">Đã lưu sản phẩm và cập nhật hình ảnh thành công.</div></c:if>
 <section class="admin-card form-card" id="productFormBox">
 <h2 id="productFormTitle">
     <c:choose>
@@ -20,14 +21,21 @@
     <input type="hidden" name="maSP" id="maSP" value="${editing ? editProduct.maSP : ''}">
     <input type="hidden" name="currentHinhAnh" id="currentHinhAnh" value="${editing ? fn:escapeXml(editProduct.hinhAnh) : ''}">
 
+    <input name="maSKU" id="maSKU" placeholder="Mã sản phẩm, ví dụ: BLZ-MAD-010" value="${editing ? fn:escapeXml(editProduct.maSKU) : ''}" required>
     <input name="tenSP" id="tenSP" placeholder="Tên sản phẩm" value="${editing ? fn:escapeXml(editProduct.tenSP) : ''}" required>
     <input name="donGia" id="donGia" placeholder="Đơn giá" type="number" min="0" step="1000" value="${editing ? editProduct.donGia : ''}" required>
     <input name="soLuongTon" id="soLuongTon" placeholder="Số lượng tồn" type="number" min="0" value="${editing ? editProduct.soLuongTon : ''}" required>
 
     <input name="tenDM" id="tenDM" placeholder="Loại sản phẩm, ví dụ: Chân váy" value="${editing ? fn:escapeXml(editProduct.tenDM) : ''}" required>
-    <label class="file-field">
+    <label class="file-field product-image-upload-field">
         <span>Hình ảnh sản phẩm</span>
-        <input type="file" name="imageFile" id="imageFile" accept="image/*">
+        <div class="product-upload-preview">
+            <c:choose>
+                <c:when test="${editing and not empty editProduct.hinhAnh}"><img id="productImagePreview" src="${ctx}/${editProduct.hinhAnh}" alt="Ảnh hiện tại của sản phẩm"></c:when>
+                <c:otherwise><span id="productImagePreviewEmpty"><i class="fa-regular fa-image"></i> Chưa chọn ảnh</span><img id="productImagePreview" src="" alt="Xem trước ảnh mới" hidden></c:otherwise>
+            </c:choose>
+        </div>
+        <input type="file" name="imageFile" id="imageFile" accept="image/jpeg,image/png,image/webp,image/gif">
         <small id="currentImageText">
             <c:choose>
                 <c:when test="${editing and not empty editProduct.hinhAnh}">
@@ -75,14 +83,17 @@
 </thead>
 <tbody>
 <c:forEach var="p" items="${products}">
+
 <tr>
     <td>${p.maSP}</td>
     <td>
-        <c:if test="${not empty p.hinhAnh}">
-            <img class="admin-product-thumb" src="${ctx}/${p.hinhAnh}?v=fontfix-clean-svg" alt="${fn:escapeXml(p.tenSP)}">
-        </c:if>
+        <c:set var="adminProductFallback" value="${ctx}/assets/images/fashion/card-01.jpg" />
+        <c:choose>
+            <c:when test="${not empty p.hinhAnh}"><img class="admin-product-thumb js-fashion-image" src="${ctx}/${p.hinhAnh}" data-fallback="${adminProductFallback}" alt="${fn:escapeXml(p.tenSP)}"></c:when>
+            <c:otherwise><img class="admin-product-thumb js-fashion-image" src="${adminProductFallback}" alt="${fn:escapeXml(p.tenSP)}"></c:otherwise>
+        </c:choose>
     </td>
-    <td>${p.tenSP}</td>
+    <td><strong>${p.tenSP}</strong><small class="admin-product-sku">${p.maSKU}</small></td>
     <td>
         <c:choose>
             <c:when test="${not empty p.maDM}">

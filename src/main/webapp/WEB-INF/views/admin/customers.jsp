@@ -7,6 +7,12 @@
 <c:if test="${param.error == 'duplicateEmail'}">
     <div class="alert error">Email này đã tồn tại trong hệ thống. Vui lòng dùng email khác.</div>
 </c:if>
+<c:if test="${param.error == 'emailFormat'}">
+    <div class="alert error">Email không đúng định dạng, ví dụ ten@gmail.com.</div>
+</c:if>
+<c:if test="${param.error == 'passwordRule'}">
+    <div class="alert error">Mật khẩu phải từ 8-32 ký tự, có chữ hoa, chữ thường, số và ký tự đặc biệt.</div>
+</c:if>
 <c:if test="${param.success == 'add'}">
     <div class="alert success">Đã thêm khách hàng thành công.</div>
 </c:if>
@@ -18,9 +24,11 @@
 <h2>Thêm khách hàng</h2>
 <form action="${ctx}/admin/customers" method="post" class="admin-form grid-form">
     <input name="hoTen" placeholder="Họ tên khách hàng" required>
-    <input type="email" name="email" placeholder="Email" required>
+    <input type="email" name="email" placeholder="Email" required
+           pattern="[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}">
     <input name="soDienThoai" placeholder="Số điện thoại">
-    <input type="password" name="password" placeholder="Mật khẩu, bỏ trống dùng 123456">
+    <input type="password" name="password" minlength="8" maxlength="32" required placeholder="Mật khẩu">
+    <small>Mật khẩu cần chữ hoa, chữ thường, số và ký tự đặc biệt.</small>
     <button class="btn btn-dark">Thêm khách hàng</button>
 </form>
 </section>
