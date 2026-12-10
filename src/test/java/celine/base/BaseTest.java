@@ -92,9 +92,13 @@ public class BaseTest {
         closeAlert();
         String name = method + (err == null ? "_PASS" : "_FAIL");
         File png = ((TakesScreenshot) driver).getScreenshotAs(OutputType.FILE);
-        new File("screenshots").mkdirs();
-        Files.copy(png.toPath(), new File("screenshots/" + name + ".png").toPath(), StandardCopyOption.REPLACE_EXISTING);
-        var img = MediaEntityBuilder.createScreenCaptureFromPath("../screenshots/" + name + ".png").build();
+        // Chia anh theo ket qua: screenshots/pass/... va screenshots/fail/...
+        String folder = err == null ? "pass" : "fail", other = err == null ? "fail" : "pass";
+        new File("screenshots/" + folder).mkdirs();
+        Files.copy(png.toPath(), new File("screenshots/" + folder + "/" + name + ".png").toPath(), StandardCopyOption.REPLACE_EXISTING);
+        // xoa anh cu cua lan chay truoc o folder con lai (vd truoc Fail, nay Pass)
+        new File("screenshots/" + other + "/" + method + (err == null ? "_FAIL" : "_PASS") + ".png").delete();
+        var img = MediaEntityBuilder.createScreenCaptureFromPath("../screenshots/" + folder + "/" + name + ".png").build();
         if (err == null) test.pass("PASS", img); else test.fail(err.getMessage(), img);
     }
 

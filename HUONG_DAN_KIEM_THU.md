@@ -51,7 +51,8 @@ testng.xml                             chạy riêng TestNG (nếu cài plugin T
    Web ở địa chỉ khác thì sửa `URL` trong `BaseTest.java` hoặc thêm VM argument `-Dbase.url=http://localhost:8080/TenKhac/`.
 4. **Chạy TC thầy chỉ định:** mở `BaseTest.java`, sửa `CHAY_TC = "TC02, UT05, TC51";` → Ctrl+S → chuột phải `src/test/java` → `Run As → JUnit Test`. TC không được chọn hiện **Skipped**. Để `""` = chạy tất cả.
 5. Máy yếu: thêm VM argument `-Dheadless=true` để Chrome chạy ẩn (vẫn chụp ảnh).
-6. Xong → chuột phải project → Refresh: `reports/ExtentReport.html` (mở bằng Chrome) và `screenshots/`.
+6. Xong → chuột phải project → Refresh: `reports/ExtentReport.html` (mở bằng Chrome) và ảnh chụp chia 2 folder:
+   `screenshots/pass/` (TC đạt, tên `..._PASS.png`) và `screenshots/fail/` (TC phát hiện bug, tên `..._FAIL.png`).
 
 ## 5. Chạy bằng Maven (giống CI)
 ```
