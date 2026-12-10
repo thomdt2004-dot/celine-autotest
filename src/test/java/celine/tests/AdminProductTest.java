@@ -106,7 +106,7 @@ public class AdminProductTest extends BaseTest {
         String ten = taoSanPham();
         timTrongAdmin(ten);
         click(driver.findElement(dong(ten)).findElement(By.linkText("Sửa")));
-        assertTrue(text(FORM_TITLE).startsWith("Sửa sản phẩm"), "Form khong chuyen sang che do Sua");
+        assertTrue(pageHas("Sửa sản phẩm #"), "Form khong chuyen sang che do Sua: " + text(FORM_TITLE));
         assertEquals(ten, value(TEN), "Form khong nap dung ten san pham");
         type(GIA, "420000");
         type(TON, "7");

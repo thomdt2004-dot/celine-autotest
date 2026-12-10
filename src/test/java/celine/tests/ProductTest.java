@@ -89,7 +89,7 @@ public class ProductTest extends BaseTest {
     void TC36_chiTietSanPham() {
         open("products");
         WebElement first = driver.findElement(CARD).findElement(CARD_NAME);
-        String ten = first.getText().trim();
+        String ten = first.getDomProperty("textContent").trim();   // the co hieu ung hien dan nen doc textContent
         click(first);
         assertEquals(ten, text(H1), "Mo sai san pham");
         assertTrue(money(text(DETAIL_PRICE)) > 0, "Thieu gia");
