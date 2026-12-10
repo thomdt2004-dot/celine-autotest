@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#113222"/><stop offset=".45" stop-color="#75906f"/><stop offset="1" stop-color="#ffeeb0"/></linearGradient>
+<filter id="blur"><feGaussianBlur stdDeviation="14"/></filter>
+</defs>
+<rect width="1600" height="900" fill="url(#bg)"/>
+<circle cx="1290" cy="130" r="235" fill="#fff4a8" opacity=".28" filter="url(#blur)"/>
+<circle cx="350" cy="260" r="210" fill="#0d2619" opacity=".25" filter="url(#blur)"/>
+<path d="M0 640 C255 570 470 725 735 610 C990 500 1190 665 1600 505 L1600 900 L0 900Z" fill="#244932" opacity=".77"/>
+<path d="M0 762 C270 675 500 825 780 700 C1050 580 1290 760 1600 620 L1600 900 L0 900Z" fill="#0e291b"/>
+<g transform="translate(865 170)">
+<ellipse cx="245" cy="610" rx="330" ry="38" fill="#000" opacity=".18"/>
+<g transform="translate(0 0)">
+<rect x="62" y="90" width="88" height="300" rx="44" fill="#ddbfa4"/>
+<path d="M48 80 C80 32 143 35 166 88 C128 69 91 76 61 116 C54 104 49 91 48 80Z" fill="#171717"/>
+<path d="M5 215 C40 145 172 145 205 220 L178 540 C132 575 73 574 28 538Z" fill="#fff1a8"/>
+<path d="M35 315 C80 340 128 342 172 315" fill="none" stroke="#173727" stroke-width="8" opacity=".55"/>
+</g>
+<g transform="translate(245 35)">
+<rect x="64" y="85" width="86" height="292" rx="43" fill="#d4b499"/>
+<path d="M50 78 C75 26 145 31 168 88 C126 64 88 73 63 115 C56 103 51 91 50 78Z" fill="#171717"/>
+<path d="M20 205 C48 145 178 145 214 215 L202 536 C154 568 80 568 30 535Z" fill="#173727"/>
+<path d="M66 202 C96 188 140 188 170 203 L164 532 C133 548 98 548 66 532Z" fill="#f7e9a0" opacity=".88"/>
+</g>
+</g>
+<g transform="translate(330 530)">
+<rect x="0" y="0" width="300" height="120" rx="18" fill="#fff4c0" opacity=".88"/>
+<rect x="34" y="34" width="235" height="16" rx="8" fill="#173727" opacity=".55"/>
+<rect x="34" y="70" width="168" height="16" rx="8" fill="#173727" opacity=".35"/>
+</g>
+<text x="1100" y="760" fill="#fff7aa" font-family="Arial, sans-serif" font-size="34" font-weight="700" opacity=".88">DAILY LOOK</text>
+</svg>

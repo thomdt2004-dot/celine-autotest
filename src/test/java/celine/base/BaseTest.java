@@ -1,0 +1,239 @@
+package celine.base;
+
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.time.Duration;
+import java.util.List;
+
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.extension.AfterTestExecutionCallback;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.openqa.selenium.*;
+import org.openqa.selenium.chrome.ChromeDriver;
+import org.openqa.selenium.chrome.ChromeOptions;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
+
+import com.aventstack.extentreports.ExtentReports;
+import com.aventstack.extentreports.ExtentTest;
+import com.aventstack.extentreports.MediaEntityBuilder;
+import com.aventstack.extentreports.reporter.ExtentSparkReporter;
+
+/** Lop cha: cau hinh + locator (lay tu ma nguon JSP cua web) + ham dung chung + chup hinh + bao cao. */
+@Tag("ui")
+public class BaseTest {
+
+    // ===================== CHON TEST CASE THAY CHI DINH =====================
+    // Go ma TC can chay, cach nhau dau phay, vd "TC02, TC39". De trong "" = chay tat ca.
+    // Dung duoc cho ca unit test (UT..) va Selenium (TC..). Sau do chuot phai thu muc src/test/java -> Run As -> JUnit Test.
+    public static final String CHAY_TC = "";
+
+    // ===================== CAU HINH (doi khi chay: -Dbase.url=...) =====================
+    // Context root trong Eclipse la "Celine Closet" -> co dau cach -> %20
+    protected static final String URL = cfg("base.url", "http://localhost:8080/Celine%20Closet/");
+    protected static final String CUSTOMER = cfg("customer.email", "customer@demo.vn"), PASS = cfg("customer.pass", "123456");
+    protected static final String ADMIN = "admin@celineclosset.vn", ADMIN_PASS = "admin123";
+
+    // ===================== LOCATOR (theo login.jsp, register.jsp, products.jsp, cart.jsp...) =====================
+    protected static final By
+        EMAIL = By.name("email"), PASSWORD = By.name("password"), HO_TEN = By.name("hoTen"), SDT = By.name("soDienThoai"),
+        AUTH_BTN = By.cssSelector("form.auth-card button"),
+        ALERT_ERROR = By.cssSelector(".alert.error, .alert.danger"), ALERT_SUCCESS = By.cssSelector(".alert.success"),
+        LOGOUT_LINK = By.cssSelector(".nav-right a[href$='/logout']"), LOGIN_LINK = By.cssSelector(".nav-right a[href$='/login']"),
+        CART_BADGE = By.cssSelector(".cart-badge"),
+        CARD = By.cssSelector("article.product-card"), CARD_NAME = By.cssSelector("h3 a"),
+        CARD_PRICE = By.cssSelector(".product-info p"), CARD_CATEGORY = By.cssSelector(".product-info > span"),
+        SEARCH = By.cssSelector(".filter-box input[name='q']"), CATEGORY_SELECT = By.cssSelector(".filter-box select[name='cat']"),
+        FILTER_BTN = By.cssSelector(".filter-box button"), EMPTY_BOX = By.cssSelector(".empty-box"), H1 = By.tagName("h1"),
+        DETAIL_PRICE = By.cssSelector(".detail-copy .price"), DETAIL_LIST = By.cssSelector(".detail-list li"),
+        DETAIL_QTY = By.cssSelector("form.add-form input[name='quantity']"), DETAIL_ADD = By.cssSelector("form.add-form button"),
+        CART_ROW = By.cssSelector("table.cart-table tbody tr"), CART_QTY = By.cssSelector(".qty-stepper > input"),
+        PLUS = By.cssSelector(".qty-stepper form:last-of-type button"), REMOVE = By.cssSelector("button.link-danger"),
+        CART_TOTAL = By.cssSelector(".cart-toolbar b"), CART_VOUCHER = By.cssSelector("#checkoutForm input[name='voucherCode']"),
+        BUY_BTN = By.cssSelector("#checkoutForm button"),
+        RECEIVER = By.name("hoTenNhan"), PHONE = By.name("phone"), ADDRESS = By.name("address"),
+        ORDER_BTN = By.cssSelector("form.checkout-form button"), SUMMARY = By.cssSelector(".order-summary");
+
+    // ===================== Phan duoi KHONG can sua =====================
+    static final ExtentReports extent = new ExtentReports();
+    static { extent.attachReporter(new ExtentSparkReporter("reports/ExtentReport.html")); }
+
+    protected WebDriver driver;
+    protected WebDriverWait wait;
+    ExtentTest test;
+
+    @BeforeEach
+    void setUp(TestInfo info) {
+        test = extent.createTest(info.getDisplayName());
+        ChromeOptions op = new ChromeOptions().addArguments("--lang=vi", "--window-size=1366,1300", "--incognito"); // an danh: tat trinh quan ly mat khau
+        op.setUnhandledPromptBehaviour(UnexpectedAlertBehaviour.ACCEPT);   // tu bam OK hop thoai alert/confirm
+        if (Boolean.getBoolean("headless")) op.addArguments("--headless=new");
+        driver = new ChromeDriver(op);                                       // Selenium Manager tu tai ChromeDriver
+        wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+    }
+
+    // Chay NGAY khi test xong (Chrome con mo): chup hinh, ghi PASS/FAIL vao bao cao
+    @RegisterExtension
+    AfterTestExecutionCallback screenshot = ctx -> {
+        if (driver == null) return;
+        try { chupHinh(ctx.getRequiredTestMethod().getName(), ctx.getExecutionException().orElse(null)); }
+        catch (Exception e) { test.warning("Khong chup duoc man hinh: " + e.getMessage()); }
+    };
+
+    void chupHinh(String method, Throwable err) throws Exception {
+        closeAlert();
+        String name = method + (err == null ? "_PASS" : "_FAIL");
+        File png = ((TakesScreenshot) driver).getScreenshotAs(OutputType.FILE);
+        new File("screenshots").mkdirs();
+        Files.copy(png.toPath(), new File("screenshots/" + name + ".png").toPath(), StandardCopyOption.REPLACE_EXISTING);
+        var img = MediaEntityBuilder.createScreenCaptureFromPath("../screenshots/" + name + ".png").build();
+        if (err == null) test.pass("PASS", img); else test.fail(err.getMessage(), img);
+    }
+
+    @AfterEach
+    void tearDown() { try { if (driver != null) driver.quit(); } catch (Exception ignored) { } }
+
+    @AfterAll
+    static void report() { extent.flush(); }
+
+    // ===================== Ham dung chung =====================
+    static String cfg(String key, String def) { return System.getProperty(key, def); }
+
+    protected void open(String path) { driver.get(URL + path); }
+
+    protected void type(By by, String s) {
+        WebElement e = wait.until(ExpectedConditions.visibilityOfElementLocated(by));
+        e.clear();
+        e.sendKeys(s);
+    }
+
+    /** Bam va cho trang moi tai xong (neu nut lam chuyen trang). */
+    protected void click(By by) { click(wait.until(ExpectedConditions.elementToBeClickable(by))); }
+
+    protected void click(WebElement e) {
+        WebElement html = driver.findElement(By.tagName("html"));
+        e.click();
+        try { new WebDriverWait(driver, Duration.ofSeconds(3)).until(ExpectedConditions.stalenessOf(html)); }
+        catch (RuntimeException noNavigation) { /* nut khong chuyen trang (vd form bi trinh duyet chan) */ }
+        closeAlert();
+        wait.until(d -> "complete".equals(((JavascriptExecutor) d).executeScript("return document.readyState")));
+    }
+
+    /** Dong hop thoai alert (neu co), vd alert do lo hong XSS bat len. */
+    protected void closeAlert() {
+        try { driver.switchTo().alert().accept(); } catch (WebDriverException ignored) { }
+    }
+
+    protected boolean has(By by) {
+        try {
+            new WebDriverWait(driver, Duration.ofSeconds(3)).until(ExpectedConditions.visibilityOfElementLocated(by));
+            return true;
+        } catch (TimeoutException e) { return false; }
+    }
+
+    /** Trang co chua doan chu nay khong (cho toi da 5 giay). Khong phu thuoc class CSS. */
+    protected boolean pageHas(String text) {
+        try {
+            new WebDriverWait(driver, Duration.ofSeconds(5))
+                    .until(d -> d.findElement(By.tagName("body")).getText().contains(text));
+            return true;
+        } catch (RuntimeException e) { return false; }
+    }
+
+    protected int count(By by) { return driver.findElements(by).size(); }
+
+    protected String text(By by) { return wait.until(ExpectedConditions.visibilityOfElementLocated(by)).getText().trim(); }
+
+    protected String value(By by) { return driver.findElement(by).getDomProperty("value"); }
+
+    /** Thong bao kiem tra cua trinh duyet (required, type=email, minlength...), rong neu hop le. */
+    protected String browserMsg(By by) {
+        String m = driver.findElement(by).getDomProperty("validationMessage");
+        return m == null ? "" : m;
+    }
+
+    /** "1.250.000đ" -> 1250000 */
+    protected static long money(String s) {
+        String d = s == null ? "" : s.replaceAll("[^0-9]", "");
+        return d.isEmpty() ? 0 : Long.parseLong(d);
+    }
+
+    protected boolean urlHas(String part) { return driver.getCurrentUrl().contains(part); }
+
+    protected boolean serverError() {
+        String b = driver.findElement(By.tagName("body")).getText().toLowerCase();
+        return b.contains("http status 500") || b.contains("internal server error") || b.contains("exception");
+    }
+
+    /** Trang co the <script> chua alert(1) do nguoi dung nhap vao khong (lo hong XSS)? */
+    protected boolean xssInjected() {
+        closeAlert();
+        return Boolean.TRUE.equals(((JavascriptExecutor) driver).executeScript(
+                "return [...document.scripts].some(s => s.textContent.includes('alert(1)'))"));
+    }
+
+    protected static String newEmail() { return "auto" + System.nanoTime() + "@test.vn"; }
+
+    // ----- Nghiep vu dung lai nhieu lan -----
+    protected void login(String email, String pass) {
+        open("login");
+        type(EMAIL, email);
+        type(PASSWORD, pass);
+        click(AUTH_BTN);
+    }
+
+    protected boolean loggedIn() { return count(LOGOUT_LINK) > 0; }
+
+    protected void register(String name, String email, String phone, String pass) {
+        open("register");
+        type(HO_TEN, name);
+        type(EMAIL, email);
+        type(SDT, phone);
+        type(PASSWORD, pass);
+        click(AUTH_BTN);
+    }
+
+    protected boolean registered() { return pageHas("Đăng ký thành công"); }
+
+    protected void search(String keyword) {
+        open("products");
+        type(SEARCH, keyword);
+        click(FILTER_BTN);
+    }
+
+    /** Dang nhap khach hang demo va xoa sach gio hang. */
+    protected void loginWithEmptyCart() {
+        login(CUSTOMER, PASS);
+        open("cart");
+        ((JavascriptExecutor) driver).executeScript("window.confirm = () => true");
+        for (int i = 0; i < 15 && count(REMOVE) > 0; i++) {
+            click(REMOVE);
+            ((JavascriptExecutor) driver).executeScript("window.confirm = () => true");
+        }
+    }
+
+    /** Them san pham (theo ma) voi so luong qty tu trang chi tiet, roi mo gio hang. */
+    protected void addToCart(int productId, int qty) {
+        open("product-detail?id=" + productId);
+        type(DETAIL_QTY, String.valueOf(qty));
+        click(DETAIL_ADD);
+    }
+
+    protected List<WebElement> cells(int column) {
+        return driver.findElements(By.cssSelector("table.cart-table tbody tr td:nth-child(" + column + ")"));
+    }
+
+    /** Tu gio hang: nhap voucher (neu co) va bam "Mua san pham da chon" -> sang trang Dat hang. */
+    protected void goCheckout(String voucher) {
+        open("cart");
+        if (voucher != null) type(CART_VOUCHER, voucher);
+        click(BUY_BTN);
+    }
+
+    /** So tien trong khung "Don hang cua ban": label = "Tạm tính", "Giảm giá" hoac "Tổng thanh toán". */
+    protected long summary(String label) {
+        if (label.startsWith("Tổng")) return money(text(By.cssSelector(".order-summary > h3:last-of-type")));
+        return money(text(By.xpath("//aside[contains(@class,'order-summary')]/p[span[contains(.,'" + label + "')]]/b")));
+    }
+}

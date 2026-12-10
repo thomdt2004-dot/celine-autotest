@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="960" viewBox="0 0 720 960" role="img" aria-label="Ảnh minh họa sản phẩm thời trang Celine Closset">
+    <rect width="720" height="960" fill="#d8c8ad"/>
+    <circle cx="360" cy="210" r="95" fill="#dec0a6"/>
+    <path d="M265 325 C305 280 415 280 455 325 L535 850 C430 910 290 910 185 850 Z" fill="#173727" opacity=".94"/>
+    <path d="M288 152 C326 86 435 110 448 190 C400 160 340 165 300 230 C280 198 276 174 288 152 Z" fill="#1b1b1b"/>
+    <path d="M270 330 C305 360 415 360 450 330" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="320" cy="184" r="5" fill="rgba(0,0,0,.12)"/>
+    <circle cx="400" cy="184" r="5" fill="rgba(0,0,0,.12)"/>
+</svg>

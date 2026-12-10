@@ -1,0 +1,12 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<!-- Chay rieng TestNG (Eclipse: chuot phai file -> Run As -> TestNG Suite, can plugin TestNG) -->
+<suite name="Celine Closet - TestNG">
+    <test name="Smoke">
+        <groups><run><include name="smoke"/></run></groups>
+        <classes><class name="vn.celineclosset.dao.VoucherTestNG"/></classes>
+    </test>
+    <test name="Unit">
+        <groups><run><include name="unit"/></run></groups>
+        <classes><class name="vn.celineclosset.dao.VoucherTestNG"/></classes>
+    </test>
+</suite>

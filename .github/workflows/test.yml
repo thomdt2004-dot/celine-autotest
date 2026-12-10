@@ -1,0 +1,102 @@
+# GitHub Actions: tu dong chay kiem thu cho Celine Closet
+#  - Tu dong chay khi push / pull request vao main
+#  - Pull request: chi chay nhom SMOKE cho nhanh; push: chay TAT CA
+#  - Chay tay (tab Actions -> Run workflow): chon nhom "all" hoac "smoke", hoac nhap ma TC
+#  - Upload Extent Report + anh chup + surefire report len Artifacts
+name: Celine Closet - Automation Test
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      group:
+        description: "Nhom test can chay"
+        type: choice
+        options: [ all, smoke ]
+        default: smoke
+      tc:
+        description: "Ma TC can chay (vd TC02,UT05). De trong = theo nhom o tren"
+        required: false
+        default: ""
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Lay source code
+        uses: actions/checkout@v4
+
+      - name: Cai Java 17 + cache thu vien Maven
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - name: Chon nhom test
+        id: chon
+        run: |
+          GROUP="${{ github.event.inputs.group }}"
+          if [ -z "$GROUP" ]; then
+            if [ "${{ github.event_name }}" = "pull_request" ]; then GROUP=smoke; else GROUP=all; fi
+          fi
+          if [ "$GROUP" = "all" ]; then echo "groups=" >> "$GITHUB_OUTPUT"; else echo "groups=$GROUP" >> "$GITHUB_OUTPUT"; fi
+          echo "Nhom test: $GROUP"
+
+      - name: Khoi dong web Celine Closet (Tomcat 11 + H2)
+        run: bash ci/start-web.sh
+
+      - name: Chay test (JUnit 5 + TestNG + Selenium headless)
+        # failure.ignore: Failure (bug cua web) khong lam dung pipeline, van upload duoc bao cao
+        run: >
+          mvn -B test
+          -Dheadless=true
+          -Dgroups="${{ steps.chon.outputs.groups }}"
+          -Dtc="${{ github.event.inputs.tc }}"
+          -Dmaven.test.failure.ignore=true
+
+      - name: Tong ket ket qua
+        if: always()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import glob, xml.etree.ElementTree as ET
+          t = f = e = s = 0
+          for x in glob.glob("target/surefire-reports/TEST-*.xml"):
+              r = ET.parse(x).getroot()
+              t += int(r.get("tests", 0)); f += int(r.get("failures", 0))
+              e += int(r.get("errors", 0)); s += int(r.get("skipped", 0))
+          print("## Ket qua kiem thu\n")
+          print("| Tests | Pass | Failures | Errors | Skipped |\n|---|---|---|---|---|")
+          print(f"| {t} | {t-f-e-s} | {f} | {e} | {s} |")
+          PY
+
+      - name: Kiem tra Error = 0
+        if: always()
+        run: |
+          if grep -l 'errors="[1-9]' target/surefire-reports/TEST-*.xml; then
+            echo "Co test bi Error (loi script)!"; exit 1
+          fi
+
+      - name: Upload Extent Report + anh chup
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: extent-report
+          path: |
+            reports/
+            screenshots/
+
+      - name: Upload Surefire report (JUnit + TestNG)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-report
+          path: target/surefire-reports/
+
+      - name: Log Tomcat (khi can debug)
+        if: failure()
+        run: tail -100 target/ci-web/tomcat/logs/catalina.out || true

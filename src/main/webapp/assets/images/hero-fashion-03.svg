@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#143323"/><stop offset=".48" stop-color="#8a7650"/><stop offset="1" stop-color="#f0d6b4"/></linearGradient>
+<filter id="shadow"><feDropShadow dx="0" dy="18" stdDeviation="16" flood-color="#000" flood-opacity=".24"/></filter>
+</defs>
+<rect width="1600" height="900" fill="url(#bg)"/>
+<circle cx="1185" cy="275" r="320" fill="#fff1a0" opacity=".22"/>
+<circle cx="420" cy="610" r="360" fill="#0b2116" opacity=".24"/>
+<path d="M0 675 C300 555 540 760 780 628 C1030 490 1250 655 1600 515 L1600 900 L0 900Z" fill="#1c3c29" opacity=".76"/>
+<path d="M0 775 C250 698 520 812 815 702 C1090 600 1315 765 1600 655 L1600 900 L0 900Z" fill="#0d2619"/>
+<g transform="translate(875 215)" filter="url(#shadow)">
+<rect x="0" y="185" width="250" height="230" rx="36" fill="#f3e89b"/>
+<path d="M55 185 C58 82 190 82 195 185" fill="none" stroke="#18261d" stroke-width="22" stroke-linecap="round"/>
+<circle cx="66" cy="190" r="10" fill="#18261d"/><circle cx="188" cy="190" r="10" fill="#18261d"/>
+<rect x="28" y="242" width="194" height="14" rx="7" fill="#173727" opacity=".35"/>
+</g>
+<g transform="translate(1120 320)" filter="url(#shadow)">
+<rect x="0" y="130" width="210" height="185" rx="30" fill="#9b573d"/>
+<path d="M45 130 C48 45 160 45 164 130" fill="none" stroke="#fff4c0" stroke-width="18" stroke-linecap="round"/>
+<rect x="28" y="190" width="150" height="12" rx="6" fill="#fff4c0" opacity=".48"/>
+</g>
+<g transform="translate(360 230)" filter="url(#shadow)">
+<rect x="0" y="0" width="265" height="360" rx="132" fill="#e9d2b5"/>
+<path d="M62 68 C108 18 187 28 206 92 C158 65 105 75 75 124 C65 102 61 84 62 68Z" fill="#181818"/>
+<path d="M43 170 C96 125 183 128 227 174 L195 342 C150 364 95 365 50 340Z" fill="#173727"/>
+</g>
+<text x="1115" y="760" fill="#fff7aa" font-family="Arial, sans-serif" font-size="34" font-weight="700" opacity=".88">MINI BAG</text>
+</svg>
