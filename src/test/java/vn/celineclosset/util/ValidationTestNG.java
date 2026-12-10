@@ -2,10 +2,7 @@ package vn.celineclosset.util;
 
 import static org.testng.Assert.*;
 
-import java.lang.reflect.Method;
-
 import org.testng.SkipException;
-import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
@@ -17,10 +14,8 @@ import org.testng.annotations.Test;
 public class ValidationTestNG {
 
     /** Theo CHAY_TC trong BaseTest: NG khong duoc chon thi bo qua (khong hien trong bao cao). */
-    @BeforeMethod(alwaysRun = true)
-    public void chonTC(Method m) {
-        if (!celine.base.KiemSoatTest.duocChon(m.getName().split("_")[0]))
-            throw new SkipException("khong nam trong danh sach TC duoc chon");
+    static void chiChayNeuDuocChon(String ma) {
+        if (!celine.base.KiemSoatTest.duocChon(ma)) throw new SkipException("khong duoc chon trong CHAY_TC");
     }
 
     @DataProvider(name = "sdt")
@@ -40,6 +35,7 @@ public class ValidationTestNG {
 
     @Test(groups = {"unit", "smoke"}, dataProvider = "sdt", description = "NG01 - Kiem tra So dien thoai Viet Nam")
     public void NG01_soDienThoai(String sdt, boolean hopLe) {
+        chiChayNeuDuocChon("NG01");
         assertEquals(ValidationUtil.isValidVietnamPhone(sdt), hopLe, "Sai ket qua voi SDT '" + sdt + "'");
     }
 
@@ -60,11 +56,13 @@ public class ValidationTestNG {
 
     @Test(groups = {"unit", "smoke"}, dataProvider = "matKhau", description = "NG02 - Kiem tra quy tac mat khau manh")
     public void NG02_matKhau(String mk, boolean hopLe) {
+        chiChayNeuDuocChon("NG02");
         assertEquals(ValidationUtil.isValidPassword(mk), hopLe, "Sai ket qua voi mat khau '" + mk + "'");
     }
 
     @Test(groups = "unit", description = "NG03 - Kiem tra Email va Dia chi giao hang")
     public void NG03_emailVaDiaChi() {
+        chiChayNeuDuocChon("NG03");
         assertTrue(ValidationUtil.isValidEmail(" Customer@Demo.vn "), "Email hoa/thuong + khoang trang phai hop le");
         assertFalse(ValidationUtil.isValidEmail("customer.demo.vn"), "Thieu @");
         assertFalse(ValidationUtil.isValidEmail("a@b@c.vn"), "Hai dau @");

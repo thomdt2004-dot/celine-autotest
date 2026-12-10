@@ -123,6 +123,7 @@ public class AdminProductTest extends BaseTest {
         String ten = taoSanPham();
         timTrongAdmin(ten);
         click(driver.findElement(dong(ten)).findElement(By.xpath(".//button[normalize-space()='Ẩn']")));
+        wait.until(d -> !d.getCurrentUrl().contains("q="));   // cho luu xong (web quay ve /admin/products)
         timTrongAdmin(ten);
         assertEquals("Ẩn", driver.findElement(dong(ten)).findElement(By.cssSelector(".badge")).getText().trim());
         search(ten);
@@ -136,6 +137,7 @@ public class AdminProductTest extends BaseTest {
         timTrongAdmin(ten);
         ((JavascriptExecutor) driver).executeScript("window.confirm = () => true"); // tu bam OK hop thoai xac nhan
         click(driver.findElement(dong(ten)).findElement(By.xpath(".//button[normalize-space()='Xóa']")));
+        wait.until(d -> !d.getCurrentUrl().contains("q="));   // cho xoa xong (web quay ve /admin/products)
         timTrongAdmin(ten);
         assertFalse(has(dong(ten)), "San pham da xoa van con trong bang");
     }

@@ -21,26 +21,17 @@ public class KiemSoatTest implements ExecutionCondition, TestExecutionExceptionH
         return ConditionEvaluationResult.disabled("khong nam trong danh sach TC duoc chon");
     }
 
-    /** Danh sach ma duoc chon: BaseTest.CHAY_TC, neu de trong thi lay -Dtc=... ; rong = chay tat ca. */
-    static String danhSach() { return BaseTest.CHAY_TC.isBlank() ? System.getProperty("tc", "") : BaseTest.CHAY_TC; }
-
-    /** Ma TC (vd "TC02", "UT5", "NG01") co duoc chon khong. Chap nhan "TC2" = "TC02" (so so theo gia tri). */
+    /** Ma TC (vd "TC02") co nam trong CHAY_TC (hoac -Dtc=...) khong. CHAY_TC rong = chay tat ca. */
     public static boolean duocChon(String ma) {
-        String chon = danhSach();
+        String chon = BaseTest.CHAY_TC.isBlank() ? System.getProperty("tc", "") : BaseTest.CHAY_TC;
         if (chon.isBlank()) return true;
         for (String tc : chon.split("[,; ]+"))
-            if (!tc.isBlank() && chuan(tc).equals(chuan(ma))) return true;
+            if (boSo0(tc).equals(boSo0(ma))) return true;
         return false;
     }
 
-    /** "tc2" -> "TC2", "TC002" -> "TC2" */
-    static String chuan(String ma) {
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile("([A-Za-z]+)0*(\\d+)").matcher(ma.trim());
-        return m.matches() ? m.group(1).toUpperCase() + m.group(2) : ma.trim().toUpperCase();
-    }
-
-    /** Dang chon chay rieng mot so TC (CHAY_TC hoac -Dtc khong rong). */
-    public static boolean dangLoc() { return !danhSach().isBlank(); }
+    /** Bo so 0 o dau phan so de "TC2" va "TC02" giong nhau: "tc02" -> "TC2" */
+    static String boSo0(String ma) { return ma.trim().toUpperCase().replaceAll("([A-Z]+)0+(\\d)", "$1$2"); }
 
     static void doiThanhFail(Throwable t) throws Throwable {
         if (t instanceof AssertionError) throw t;
