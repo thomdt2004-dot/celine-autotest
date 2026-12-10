@@ -3,6 +3,7 @@ package celine.tests;
 import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.*;
+import org.openqa.selenium.UnhandledAlertException;
 
 import celine.base.BaseTest;
 
@@ -77,7 +78,14 @@ public class RegisterTest extends BaseTest {
     void TC20_xssHoTen() {
         String email = newEmail();
         register("<script>alert(1)</script>", email, "0901234567", NEW_PASS);
-        login(email, NEW_PASS);
-        assertFalse(xssInjected(), "BUG XSS: Ho ten <script> bi chen nguyen van vao header trang");
+        boolean xss;
+        try {
+            login(email, NEW_PASS);
+            xss = xssInjected();
+        } catch (UnhandledAlertException hopThoaiBatLen) {   // script chay -> trinh duyet hien hop thoai "1"
+            closeAlert();
+            xss = true;
+        }
+        assertFalse(xss, "BUG XSS: Ho ten <script> bi chen nguyen van vao header trang (script chay duoc)");
     }
 }

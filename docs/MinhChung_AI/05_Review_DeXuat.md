@@ -2,7 +2,7 @@
 
 ## Prompt
 ```
-Review bộ test sau (BaseTest.java, các lớp *Test, AppControllerTest, VoucherTestNG, pom.xml, test.yml)
+Review bộ test sau (BaseTest.java, các lớp *Test, ControllerTestBase, ValidationTestNG, pom.xml, test.yml)
 với vai trò Senior Automation Engineer. Chỉ ra: test phụ thuộc nhau, chờ đợi (wait) sai cách,
 locator dễ vỡ, code lặp, rủi ro khi chạy trên CI. Đề xuất cải tiến theo mức ưu tiên.
 ```
@@ -10,23 +10,16 @@ locator dễ vỡ, code lặp, rủi ro khi chạy trên CI. Đề xuất cải 
 ## Danh sách đề xuất của AI và quyết định của em
 | # | Đề xuất của AI | Quyết định | Lý do |
 |---|---|---|---|
-| 1 | Bỏ `Thread.sleep`, dùng `WebDriverWait` | ✅ Làm | `click()` chờ trang cũ "stale" rồi chờ `readyState=complete` |
-| 2 | Không bám class CSS khi kiểm tra thông báo | ✅ Làm | Dùng `pageHas(text)`; sửa lỗi 33 Error |
-| 3 | Mỗi test tự tạo/dọn dữ liệu | ✅ Làm | `loginWithEmptyCart()`, `AdminProductTest.donDep()` |
-| 4 | Gom các nhóm test bằng tag | ✅ Làm | `@Tag("ui")`, `@Tag("unit")`, `@Tag("smoke")`, TestNG `groups` |
-| 5 | Tách thành nhiều lớp Page Object (LoginPage, CartPage...) | ❌ Không làm | Dự án nhỏ, thầy yêu cầu code ngắn; BaseTest đã gom locator + hàm nghiệp vụ |
-| 6 | Đọc tài khoản test từ file `.properties` | ⚠️ Một phần | Cho đổi bằng `-Dbase.url`, `-Dcustomer.email`; giữ giá trị mặc định trong code cho dễ chạy |
-| 7 | Chạy song song (parallel) cho nhanh | ❌ Không làm | Máy yếu; các test dùng chung tài khoản `customer@demo.vn` nên chạy song song sẽ đụng giỏ hàng |
-| 8 | Dùng SQL Server thật trong CI | ❌ Không làm | Nặng; H2 chế độ MSSQL chạy đúng toàn bộ test |
-| 9 | Thêm unit test controller bằng Mockito để không cần mở web | ✅ Làm | 25 UT chạy < 2 giây, tìm thêm 2 bug ở mức code |
-| 10 | Viết `@AfterEach` đổi exception thành Failure có thể che lỗi script | ⚠️ Chấp nhận rủi ro | Thầy yêu cầu Error = 0; thông báo Failure luôn ghi "Khong thuc hien duoc buoc kiem thu: <loại lỗi>" nên vẫn phân biệt được |
+| 1 | Bỏ `Thread.sleep`, dùng `WebDriverWait` | ✅ Làm | `click()` chờ trang cũ "stale" rồi chờ `readyState=complete`; AJAX thì chờ thông báo |
+| 2 | Không bám class CSS khi kiểm tra thông báo | ✅ Làm | Dùng `pageHas(text)` |
+| 3 | Mỗi test tự tạo/dọn dữ liệu | ✅ Làm | `loginWithEmptyCart()`, `AdminProductTest.donDep()`, TC24 tự trả lại SĐT |
+| 4 | Gom nhóm test bằng tag | ✅ Làm | `@Tag("ui")`, `@Tag("unit")`, `@Tag("smoke")`, TestNG `groups` |
+| 5 | ControllerTestBase dùng chung cho mọi controller | ✅ Làm | Tự mock mọi DAO/Service bằng reflection, thêm controller mới chỉ cần 1 dòng `createController()` |
+| 6 | Không đưa mật khẩu SMTP, khóa SePay lên GitHub | ✅ Làm | Đã xóa giá trị trong `app.properties`; mật khẩu SQL Server CI chỉ là mật khẩu tạm của container |
+| 7 | Tách thành nhiều lớp Page Object | ❌ Không làm | Thầy yêu cầu code ngắn; BaseTest đã gom locator + hàm nghiệp vụ |
+| 8 | Chạy song song (parallel) | ❌ Không làm | Máy yếu; các test dùng chung `customer@demo.vn` nên chạy song song sẽ đụng giỏ hàng |
+| 9 | Đọc dữ liệu test từ file Excel/CSV | ⚠️ Một phần | Dùng TestNG `@DataProvider` cho NG01/NG02; Selenium giữ dữ liệu trong code cho dễ đọc |
 
-## Danh sách bug tìm được (Failure)
-| Mã | Bug | Nguyên nhân trong code |
-|---|---|---|
-| TC18, UT08 | Đăng ký được với họ tên toàn khoảng trắng | `register` không `trim()`/kiểm tra rỗng |
-| TC19 | Đăng ký được với SĐT chứa chữ | Ô SĐT không có `pattern`, server không kiểm tra |
-| TC20 | XSS: họ tên chứa script chạy trên header | `header.jsp` in `${auth.hoTen}` không escape |
-| TC37, UT19 | `product-detail?id=abc` → HTTP 500 | `Integer.parseInt` không bắt `NumberFormatException` |
-| TC50 | Đặt hàng được với SĐT chứa chữ | `checkout` không kiểm tra SĐT |
-| TC57 | Admin lưu được sản phẩm tên toàn khoảng trắng | `ProductDAO.saveProduct` trim tên nhưng không chặn rỗng |
+## Kết quả sau tối ưu
+- 105 test, 0 Error; thời gian chạy cả bộ trên CI khoảng 5–6 phút.
+- 10 Failure đều là bug thật, có ảnh chụp `_FAIL.png` và log Tomcat làm bằng chứng.

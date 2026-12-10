@@ -1,197 +1,102 @@
-# Celine Closset Web - bản cấu trúc lại sạch
+# Celine Closet – SOF309 Assignment (Kiểm thử nâng cao cùng AI)
 
-Project đã được làm lại theo mô hình Servlet/JSP + DAO, tách rõ package và không còn package `config` cũ.
+> Phần kiểm thử (JUnit 5 + Mockito, TestNG, Selenium, ExtentReports, GitHub Actions) đã gắn vào chính project web này.
+> Hướng dẫn chạy test, danh sách bug và đối chiếu yêu cầu đề: **[HUONG_DAN_KIEM_THU.md](HUONG_DAN_KIEM_THU.md)**.
+> Tài liệu: `docs/01_TestPlan.md`, `docs/TestCase_CELINE.xlsx`, `docs/MinhChung_AI/`.
+> Kết quả CI: 105 test – 95 Pass – 10 Failure (bug thật) – 0 Error.
 
-## Cấu trúc chính
+---
 
-```text
-src/main/java/vn/celineclosset/
-├── controller/
-│   └── AppController.java
-├── dao/
-│   ├── CrudDAO.java
-│   ├── AccountDAO.java
-│   ├── ProductDAO.java
-│   ├── CategoryDAO.java
-│   ├── CartDAO.java
-│   ├── OrderDAO.java
-│   └── DashboardDAO.java
-├── filter/
-│   └── EncodingFilter.java
-├── model/
-│   ├── Account.java
-│   ├── Category.java
-│   ├── Product.java
-│   └── Order.java
-└── util/
-    ├── DBUtil.java
-    └── PasswordUtil.java
-```
+# Celine Closet Web
 
-## Nguyên tắc tổ chức
+Website thương mại điện tử thời trang sử dụng Java 17, Jakarta Servlet 6.1,
+JSP/JSTL, Hibernate/JPA, SQL Server, Maven WAR và Tomcat 11.
 
-- `util.DBUtil`: chỉ phụ trách kết nối SQL Server.
-- `dao.CrudDAO`: lớp DAO nền, chứa hàm dùng chung cho CRUD như `query`, `queryOne`, `executeUpdate`, `insertAndReturnId`.
-- Các DAO nghiệp vụ kế thừa `CrudDAO`:
-  - `AccountDAO`: đăng nhập, đăng ký, nhân viên, khách hàng.
-  - `ProductDAO`: sản phẩm.
-  - `CategoryDAO`: danh mục.
-  - `CartDAO`: giỏ hàng người dùng và quản lý giỏ hàng Admin.
-  - `OrderDAO`: đơn hàng, theo dõi đơn hàng, chi tiết đơn hàng.
-  - `DashboardDAO`: thống kê Admin.
-- Không còn `vn.celineclosset.config.DBConnection`.
-- Không còn `ShopDAO` gom tất cả chức năng vào một file lớn.
+## Cách chạy
 
-## Cấu hình database
+1. Chạy duy nhất file `database/CELINE_CLOSET_DATABASE.sql` trong SQL Server Management Studio.
+2. Kiểm tra kết nối trong `src/main/resources/META-INF/persistence.xml`.
+3. Điền các khóa cần dùng trong `src/main/resources/app.properties`.
+4. Chạy `mvn clean package`.
+5. Deploy `target/celine-closset-web.war` lên Tomcat 11 → http://localhost:8080/celine-closset-web/
 
-Mặc định project dùng:
+> File database tạo lại toàn bộ `CelineClossetDB`. Hãy sao lưu dữ liệu thật trước khi chạy.
 
-```text
-DB_URL=jdbc:sqlserver://localhost:1433;databaseName=CelineClossetDB;encrypt=true;trustServerCertificate=true;
-DB_USER=sa
-DB_PASSWORD=
-```
+## Chat hỗ trợ
 
-Có thể đổi bằng biến môi trường hoặc VM arguments trong Eclipse/Tomcat:
+- Khách trò chuyện với AI OpenRouter; khi cần người thật, hệ thống phân công STAFF có ít cuộc chat chưa đóng nhất.
+- STAFF nhận badge, thông báo nổi, âm báo và số tin trên tiêu đề tab khi có khách mới.
+- Chat không có hoạt động trong 48 giờ được dọn tự động theo cấu hình trong `app.properties`.
 
-```text
--DDB_URL=jdbc:sqlserver://localhost:1433;databaseName=CelineClossetDB;encrypt=true;trustServerCertificate=true;
--DDB_USER=sa
--DDB_PASSWORD=mat_khau_cua_ban
-```
+## Giao hàng không thành công
 
-## Chức năng Admin đã có
+- DELIVERY ghi minh chứng cho ba ngày giao khác nhau, mỗi ngày có số lần gọi và ảnh lịch sử cuộc gọi.
+- Khi đủ ba ngày và ít nhất ba lần gọi, shipper gửi hồ sơ để ADMIN duyệt.
+- ADMIN duyệt thì đơn chuyển sang `Đã hủy`, hàng và voucher được hoàn lại, khách nhận thông báo không giao được hàng.
+- Đơn đã thanh toán được giữ thông tin thanh toán để STAFF/ADMIN đối soát hoàn tiền.
 
-- Quản lý sản phẩm.
-- Quản lý danh mục.
-- Quản lý đơn hàng.
-- Theo dõi trạng thái đơn hàng.
-- Quản lý khách hàng.
-- Quản lý giỏ hàng.
-- Quản lý tài khoản nhân viên.
-- Dashboard thống kê.
+## Luồng trạng thái đơn
 
-## Tài khoản mẫu
+`Chờ xác nhận → Đã xác nhận → Đang chuẩn bị → Đang giao → Hoàn thành`
 
-Sau khi chạy file `database/celine_closset_sqlserver.sql`:
+Giao diện chỉ hiện bước tiếp theo hợp lệ; backend cũng chặn cập nhật lùi hoặc bỏ qua bước.
 
-```text
-Admin: admin@celineclosset.vn / admin123
-Staff: staff@celineclosset.vn / staff123
-Customer: customer@demo.vn / 123456
-```
+## Thanh toán TPBank / SePay
 
-## Cập nhật Admin sản phẩm
+- Mã chuyển khoản có dạng `DH00001`, `DH00045`.
+- QR VietQR tự điền số tiền và nội dung chuyển khoản.
+- SePay gọi `/webhook/sepay` để tự xác nhận tiền vào.
+- Đơn chuyển khoản chưa nhận được tiền sau thời gian cấu hình sẽ được xử lý theo luồng thanh toán hiện tại của dự án.
 
-Bản này đã sửa lại trang `/admin/products`:
+## Bảo mật
 
-- Nút **Sửa** sẽ nạp đúng dữ liệu sản phẩm có sẵn lên form.
-- Nút **Ẩn/Hiện** đổi trực tiếp trạng thái `SAN_PHAM.trangThai`.
-- Phần hình ảnh dùng `<input type="file">`, admin có thể chọn ảnh từ máy tính.
-- Ảnh upload được lưu vào `assets/uploads/products/` và đường dẫn được ghi vào cột `hinhAnh`.
-- Khi sửa sản phẩm, nếu không chọn ảnh mới thì hệ thống giữ ảnh cũ.
-- Phần **Loại sản phẩm** đổi từ combobox sang ô nhập tự do. Nếu admin nhập loại sản phẩm chưa có, hệ thống tự tạo mới trong bảng `DANH_MUC`.
+Không đưa API key, mật khẩu SMTP, thông tin ngân hàng hoặc client secret thật lên GitHub công khai.
 
-## Cập nhật Admin - xóa và sửa danh mục/sản phẩm
+## Tài khoản demo
 
-- Trang `admin/products` có thêm nút **Xóa** cạnh **Sửa** và **Ẩn/Hiện**.
-- Xóa sản phẩm dùng cơ chế xóa mềm: cập nhật `SAN_PHAM.trangThai = 2`, sản phẩm sẽ biến mất khỏi trang quản lý và website nhưng không làm lỗi lịch sử đơn hàng/giỏ hàng.
-- Trang `admin/categories` đã sửa lại giống trang quản lý sản phẩm:
-  - Bấm **Sửa** mở `admin/categories?edit=<maDM>` và đổ dữ liệu lên form.
-  - Có nút **Ẩn/Hiện**.
-  - Có nút **Xóa**.
-- Xóa danh mục dùng cơ chế xóa mềm: cập nhật `DANH_MUC.trangThai = 2`, danh mục sẽ biến mất khỏi danh sách nhưng không làm lỗi dữ liệu sản phẩm/đơn hàng đang tham chiếu.
+- ADMIN: `admin@celineclosset.vn` / `Admin@123`
+- STAFF chính: `staff@celineclosset.vn` / `Staff@123`
+- STAFF phụ: `staff0@celineclosset.vn` / `Staff@123`
+- DELIVERY chính – Nhân viên giao hàng 04 – Lan: `staff2@celineclosset.vn` / `Delivery@123`
+- DELIVERY phụ: `staff3@celineclosset.vn` / `Delivery@123`
+- CUSTOMER: `customer@demo.vn` / `Customer@123`
 
-## Cập nhật quản lý đơn hàng
+## Trả hàng và hoàn tiền
 
-Trang `/admin/orders` đã được chỉnh lại theo nghiệp vụ quản lý đơn hàng:
+- Nút trả hàng chỉ xuất hiện khi đơn đã hoàn thành và còn trong 7 ngày.
+- Khách nhập lý do, ngân hàng, số tài khoản, tên chủ tài khoản và tối đa ba ảnh sản phẩm.
+- Thông tin nhận tiền chỉ sửa được trong 2 ngày đầu.
+- Luồng bốn mốc: shipper nhận hàng → hàng đến bưu điện → hoàn hàng thành công → trả tiền.
+- Khi bắt đầu hoàn tiền, khách được thông báo thời gian xử lý khoảng 3–4 ngày làm việc.
+- ADMIN chỉ đánh dấu “đã trả tiền” sau khi thực sự chuyển khoản vào tài khoản khách.
+- Hàng chỉ được cộng lại kho một lần khi ADMIN xác nhận hoàn hàng thành công.
+- Mỗi sản phẩm được đánh giá riêng theo từng đơn đã hoàn thành; một đơn không thể gửi đánh giá trùng cho cùng sản phẩm.
 
-- Kiểm tra khách đã chuyển khoản / đã thanh toán hay chưa.
-- Lọc đơn theo tình trạng đơn và tình trạng thanh toán.
-- Cập nhật trạng thái thanh toán: chờ kiểm tra, đã thanh toán, thanh toán lỗi, đã hủy.
-- Ghi nhận báo cáo lỗi cho đơn hàng.
-- Hủy đơn và lưu lý do hủy vào ghi chú đơn hàng.
-- Trang `/admin/order-tracking` vẫn dùng để theo dõi tiến trình giao hàng riêng.
+## Bản đồ giao hàng và GPS điện thoại
 
-## Cập nhật báo cáo doanh thu
+- Điểm cửa hàng được lấy từ `shop.address` trong `app.properties`:
+  `118/90/1 Liên khu 5-6, Khu phố 33, Phường Bình Tân, TP.HCM`.
+- Bản đồ hiển thị đồng thời cửa hàng, GPS gần nhất của shipper và địa chỉ khách.
+- DELIVERY có nút gửi GPS cho toàn bộ đơn được phân công đang chuẩn bị/đang giao và nút bật tự động mỗi 10 phút.
+- Gửi GPS không tự đổi trạng thái đơn; trạng thái chỉ thay đổi bằng nút chuyển bước hợp lệ.
+- Trình duyệt điện thoại phải được cấp quyền vị trí và trang theo dõi cần được giữ mở; hệ điều hành có thể hạn chế JavaScript khi khóa màn hình.
 
-Thêm trang `/admin/revenue` dành riêng cho tài khoản có vai trò `ADMIN`:
+## Lịch sử nhập kho
 
-- Lọc báo cáo theo khoảng ngày.
-- Xem doanh thu đã thanh toán, tiền chờ kiểm tra, đơn đã thanh toán, tổng đơn, đơn hủy, đơn báo lỗi.
-- Xem doanh thu theo ngày.
-- Xem doanh thu theo loại sản phẩm.
-- Xem top sản phẩm bán chạy.
-- Xem thống kê theo trạng thái thanh toán và trạng thái đơn hàng.
-- Xem danh sách đơn gần đây để mở nhanh sang trang xử lý đơn.
-
-Doanh thu chính được tính từ các đơn có `THANH_TOAN.trangThai = 'PAID'` và đơn hàng chưa bị hủy.
+Trang kho có nút **Xem lịch sử nhập hàng** ở góc trên bên phải để cuộn thẳng đến danh sách biên lai, không cần kéo qua toàn bộ bảng sản phẩm.
 
 
-## Cập nhật ClickableCategory
-- Cột Danh mục trong quản lý sản phẩm có thể bấm vào để mở nhanh trang sửa danh mục.
-- Báo cáo doanh thu có link danh mục và link sản phẩm.
-- Chi tiết đơn hàng, theo dõi đơn hàng và chi tiết giỏ hàng có thêm cột Danh mục để admin bấm vào.
+## Cập nhật nghiệp vụ đơn hàng và kho (06/08/2026)
 
+- Đơn COD tự chuyển thanh toán sang `PAID` khi giao thành công; dữ liệu COD hoàn thành cũ được đồng bộ một lần khi ứng dụng đọc đơn.
+- Yêu cầu trả hàng chỉ tạo được khi đơn đã `Hoàn thành` và thanh toán `PAID`; khi đã có yêu cầu trả hàng thì trạng thái thanh toán bị khóa để hai quy trình không đè lên nhau.
+- STAFF/DELIVERY chỉ được đi trạng thái về phía trước. ADMIN có công cụ sửa lùi kèm lý do khi nhân viên bấm nhầm.
+- Khi chuyển sang `Đang giao`, hệ thống chọn ngẫu nhiên một DELIVERY trong nhóm ít đơn hoạt động nhất và gửi thông báo nổi.
+- Lịch sử nhập kho nằm tại `/admin/inventory-history`, có lọc theo từ khóa, nhân viên và khoảng ngày; trang `/admin/inventory` chỉ giữ tồn kho và biểu mẫu nhập hàng.
 
-## Lưu ý tài khoản khách hàng demo
-Nếu bạn đã tạo database từ bản cũ và đăng nhập `customer@demo.vn / 123456` không được, hãy chạy thêm file:
+## Tuyến đường giao hàng
 
-```sql
-/database/fix_customer_login.sql
-```
-
-File này cập nhật lại mật khẩu khách hàng demo về `123456`.
-
-## Bản sửa CustomerFeatures
-
-Đã chỉnh phần khách hàng:
-
-- Bỏ thanh "Miễn phí vận chuyển mọi đơn hàng" khỏi header chung.
-- Giỏ hàng đổi sang icon 🛒 và hiển thị số lượng sản phẩm trong giỏ.
-- Trang giỏ hàng có nút cộng/trừ số lượng, nút bỏ sản phẩm khỏi giỏ.
-- Cho khách hàng chọn một hoặc nhiều sản phẩm trong giỏ trước khi thanh toán.
-- Thêm ô nhập voucher ở giỏ hàng và trang thanh toán.
-- Voucher mẫu đang hỗ trợ trong code: `CELINE10`, `FREESHIP`, `WELCOME50`.
-- Tên khách hàng trên header chuyển sang trang cài đặt, không còn tự mở trang đơn hàng.
-- Thêm trang `/settings` để cập nhật thông tin cá nhân và đổi mật khẩu.
-- Trang `/orders` có nút xem chi tiết đơn hàng và hiển thị sản phẩm trong đơn.
-- Trang danh mục sản phẩm hiển thị rõ tên danh mục đang xem, ví dụ Phụ kiện.
-
-## Cập nhật font chữ
-
-Toàn bộ website và trang Admin đã được chuyển sang font `Be Vietnam Pro`, có fallback `Segoe UI`, `Roboto`, `Arial`, `sans-serif` để hỗ trợ tiếng Việt tốt và tránh lỗi dấu khi máy không tải được font online.
-
-
-## Bản sửa lỗi font ảnh sản phẩm
-
-- Đã bỏ chữ tiếng Việt được nhúng trực tiếp trong các file SVG sản phẩm mẫu vì trình duyệt có thể render sai dấu trong ảnh SVG.
-- Tên sản phẩm vẫn hiển thị đầy đủ bằng HTML bên dưới ảnh, dùng UTF-8 và font hệ thống hỗ trợ tiếng Việt.
-- Đã thêm version vào đường dẫn ảnh để trình duyệt không giữ cache ảnh cũ.
-
-## Cập nhật mới: Cài đặt tài khoản khách hàng
-
-Trang `/settings` đã được mở rộng để khách hàng có thể:
-
-- đổi avatar cá nhân;
-- sửa tên khách hàng;
-- sửa số điện thoại;
-- nhập địa chỉ mặc định;
-- đổi mật khẩu.
-
-Ảnh avatar tải lên sẽ được lưu tại:
-
-```text
-src/main/webapp/assets/uploads/avatars
-```
-
-Nếu đã tạo database từ bản cũ, chạy thêm file sau trong SQL Server:
-
-```text
-database/add_customer_settings.sql
-```
-
-File này sẽ bổ sung hai cột mới cho bảng `TAI_KHOAN`:
-
-- `diaChiMacDinh`
-- `hinhDaiDien`
+- Backend ưu tiên OpenRouteService khi đã cấu hình `openrouteservice.apiKey`.
+- Nếu ORS chưa có key hoặc tạm lỗi, hệ thống dùng `osrm.routeUrl` để lấy tuyến ô tô theo OpenStreetMap.
+- Giao diện không còn nối thẳng hai tọa độ khi dịch vụ định tuyến lỗi; chỉ giữ marker và báo cần tải lại.
+- Dữ liệu GPS mẫu cũ tạo bằng trung điểm toán học được tự sửa khi Tomcat khởi động. GPS thật do shipper gửi không bị ghi đè.

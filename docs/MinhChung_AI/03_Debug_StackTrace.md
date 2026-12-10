@@ -1,45 +1,48 @@
 # Giai đoạn 3 – Xử lý lỗi & Debug (đưa stack trace cho AI phân tích)
 
-## Lỗi 1 – 33 Error khi chạy trên máy cá nhân
+## Lỗi 1 – Chrome báo "element click intercepted" (CI lần 1: 23 Failure)
 **Log lỗi**
 ```
-org.openqa.selenium.TimeoutException: Expected condition failed: waiting for visibility of element
-located by By.cssSelector: .alert.error, .alert.danger (tried for 10 second(s) with 500 milliseconds interval)
-    at org.openqa.selenium.support.ui.WebDriverWait.timeoutException(WebDriverWait.java:84)
-    at celine.base.BaseTest.text(BaseTest.java:...)
-    at celine.tests.LoginTest.TC02_saiMatKhau(LoginTest.java:27)
-Runs: 52/52  Errors: 33  Failures: 5
+Khong thuc hien duoc buoc kiem thu: ElementClickInterceptedException - element click intercepted:
+Element is not clickable at point (213, 1452)
+    at celine.base.BaseTest.click(BaseTest.java:...)
+    at celine.tests.CartCheckoutTest.TC39_themTuDanhSach(CartCheckoutTest.java:18)
 ```
-**AI phân tích:** `TimeoutException` không phải `AssertionError` nên JUnit tính là **Error**. Nguyên nhân gốc: trang sau khi đăng nhập không có khung `.alert.error` (bản web khác class, hoặc web/DB lỗi nên trang khác).
-**Cách xử lý (AI đề xuất, em áp dụng):**
-1. Kiểm tra thông báo bằng chữ trên trang (`pageHas`) thay vì class CSS.
-2. Viết extension `KiemSoatTest` (TestExecutionExceptionHandler): mọi exception không phải assert → đổi thành `AssertionFailedError("Khong thuc hien duoc buoc kiem thu: ...")` → luôn **Error = 0**.
-3. Thử lại khi tắt hẳn web: 3/3 test báo Failure "ERR_CONNECTION_REFUSED", Error = 0.
+**AI phân tích:** phần tử nằm dưới màn hình và bị header cố định / nút nổi che. Selenium bấm vào toạ độ giữa phần tử nên trúng phần tử khác.
+**Cách xử lý:** trong `click()` cuộn phần tử ra giữa (`scrollIntoView({block:'center'})`); nếu vẫn bị che thì bấm bằng JavaScript.
 
-## Lỗi 2 – Ô mật khẩu ở trang Cài đặt không nhập được
+## Lỗi 2 – Chờ thông báo giỏ hàng bị Timeout (11 TC giỏ hàng)
 **Log lỗi**
 ```
-org.opentest4j.AssertionFailedError: Khong thay thong bao: Mật khẩu xác nhận không khớp.
-(ảnh chụp: ô Mật khẩu mới vẫn trống sau sendKeys)
+TimeoutException: Expected condition failed: waiting for celine.base.BaseTest$$Lambda$1341 (tried for 10 second(s))
+    at celine.base.BaseTest.waitCartToast(BaseTest.java:...)
 ```
-**AI phân tích:** trình quản lý mật khẩu của Chrome chiếm ô `type=password` trên trang có form email + password.
-**Cách xử lý:** chạy Chrome với `--incognito` → test qua.
+**AI phân tích:** `click()` chờ 3 giây để xem trang có chuyển không; AJAX không chuyển trang nên sau 3 giây thông báo (tự ẩn sau 2,6 giây) đã ẩn → `getText()` trả chuỗi rỗng.
+**Cách xử lý:** đọc `textContent` bằng JavaScript (không phụ thuộc hiển thị) và báo rõ nếu thông báo là lỗi.
 
-## Lỗi 3 – Test này làm hỏng test khác (TC29, TC36 fail sau khi thêm CRUD admin)
+## Lỗi 3 – "Có sản phẩm không có tên" (TC29, TC36 fail giả)
 **Log lỗi**
 ```
-[ERROR] celine.tests.ProductTest.TC29_tenVaGia -- <<< FAILURE!
-org.opentest4j.AssertionFailedError: Co san pham khong co ten ==> expected: <false> but was: <true>
-[ERROR] celine.tests.ProductTest.TC36_chiTietSanPham -- <<< FAILURE!
-Tests run: 93, Failures: 10, Errors: 0   (mong doi chi 8 Failure)
+ProductTest.TC36_chiTietSanPham: Mo sai san pham ==> expected: <> but was: <[TEST] Sản phẩm thanh toán ngân hàng 10.000đ>
 ```
-**AI phân tích:** TC57 (bug: lưu được sản phẩm tên toàn khoảng trắng) để lại 1 sản phẩm không tên trong DB → TC29/TC36 đọc phải sản phẩm đó.
-**Cách xử lý:** thêm `@AfterEach donDep()` trong `AdminProductTest`: xóa mềm mọi sản phẩm test đã tạo và sản phẩm tên rỗng → các TC lại độc lập.
+**AI phân tích:** thẻ sản phẩm có hiệu ứng hiện dần khi cuộn tới; phần tử chưa hiện thì `getText()` của Selenium trả `""`.
+**Cách xử lý:** đọc tên/giá bằng `getDomProperty("textContent")`.
 
-## Lỗi 4 – Web không chạy trên máy CI
-**Log lỗi**
+## Lỗi 4 – TC22 "Không thấy thông báo Đã cập nhật thông tin tài khoản" → hóa ra là BUG
+**Log lỗi (Tomcat)**
 ```
-HTTP Status 500 – java.sql.SQLException: No suitable driver found for jdbc:h2:...
+SEVERE Servlet.service() for servlet [vn.celineclosset.controller.SettingsController] threw exception
+[com.microsoft.sqlserver.jdbc.SQLServerException: The type for parameter '@P4' cannot be deduced in this context.]
 ```
-**AI phân tích:** file `h2.jar` nằm trong `WEB-INF/lib` không được `DriverManager` nhìn thấy lúc khởi tạo; cần đặt vào `tomcat/lib`.
-**Cách xử lý:** script `ci/start-web.sh` chép `h2.jar` vào `tomcat/lib`, gọi thử `/home` và `/products` để làm nóng kết nối trước khi chạy Selenium.
+**AI phân tích:** `AccountDAO.updateProfile()` dùng `hinhDaiDien=COALESCE(?, hinhDaiDien)`; khi không chọn ảnh, tham số là `null` nên SQL Server không suy ra được kiểu → HTTP 500. Đây là **bug của web**, không phải lỗi script.
+**Cách xử lý:** TC22 thành test bug (assert không lỗi 500 + có thông báo). TC24 chọn file `avatar-test.png` để đi qua bug này và kiểm tra tiếp việc lưu SĐT chứa chữ.
+
+## Lỗi 5 – TC20 lúc Failure lúc "UnhandledAlertException"
+**AI phân tích:** script `<script>alert(1)</script>` chạy thật nên Chrome mở hộp thoại; nếu hộp thoại mở đúng lúc Selenium đang chờ trang thì ném `UnhandledAlertException`.
+**Cách xử lý:** bắt `UnhandledAlertException` và coi đó là bằng chứng XSS → assert ra Failure với thông báo rõ ràng.
+
+## Lỗi 6 – Không chạy được Chrome trên máy CI cũ (SessionNotCreated)
+```
+session not created: This version of ChromeDriver only supports Chrome version 147. Current browser version is 158
+```
+**Cách xử lý:** không cài cứng ChromeDriver; trên GitHub Actions dùng Chrome + Selenium Manager có sẵn của `ubuntu-latest`.

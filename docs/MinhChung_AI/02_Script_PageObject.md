@@ -4,54 +4,54 @@
 
 ## 2.1 Prompt
 ```
-Dựa vào các file JSP sau (login.jsp, register.jsp, cart.jsp, admin/products.jsp ... dán nội dung),
+Dựa vào các file JSP sau (login.jsp, register.jsp, header.jsp, products.jsp, product-detail.jsp,
+cart.jsp, checkout.jsp, settings.jsp, admin/products.jsp ... dán nội dung) và main.js,
 viết test Selenium WebDriver + JUnit 5 (Java) cho bộ test case đính kèm.
 Yêu cầu: mỗi test case 1 phương thức @Test, có assert, mở Chrome mới cho mỗi test (độc lập),
 chụp màn hình sau mỗi test, xuất Extent Report, locator lấy đúng từ JSP.
 Gom locator và hàm dùng chung vào lớp BaseTest. Code ngắn gọn, không cần Page Object nhiều lớp.
 ```
-> Em chọn **BaseTest gom locator + hàm nghiệp vụ** (`login()`, `register()`, `addToCart()`...) thay cho nhiều lớp Page Object, vì dự án nhỏ và thầy yêu cầu code ngắn gọn. Mỗi hàm trong BaseTest đóng vai trò như một "page action".
+> Em chọn **BaseTest gom locator + hàm nghiệp vụ** (`login()`, `register()`, `addToCart()`, `goCheckout()`, `fillShipping()`...) thay cho nhiều lớp Page Object, vì thầy yêu cầu code ngắn gọn. Mỗi hàm trong BaseTest đóng vai trò như một "page action".
 
 ## 2.2 Code AI sinh vs code cuối
 
-### a) Nút submit form đăng nhập
+### a) Kiểm tra đã đăng nhập
 ```java
 // AI sinh
-By SUBMIT = By.xpath("//button[@type='submit']");
+assertTrue(driver.findElement(By.linkText("Đăng xuất")).isDisplayed());
 // Cuối cùng
-By AUTH_BTN = By.cssSelector("form.auth-card button");
+protected boolean loggedIn() { return count(By.cssSelector("a.account-logout-link")) > 0; }
 ```
-Lý do: nút trong `login.jsp` không ghi `type="submit"` → AI đoán sai, test không bấm được nút.
+Lý do: link Đăng xuất nằm trong menu tài khoản (popover) chỉ hiện khi rê chuột → `isDisplayed()` = false. Chỉ cần kiểm tra phần tử có trong trang.
 
-### b) Kiểm tra thông báo lỗi
+### b) Thêm vào giỏ từ trang chi tiết
 ```java
 // AI sinh
-assertEquals("Email hoặc mật khẩu không đúng.", driver.findElement(By.cssSelector(".alert.error")).getText());
+driver.findElement(By.name("quantity")).sendKeys("3");
+driver.findElement(By.cssSelector(".add-to-cart-primary")).click();
+driver.get(URL + "cart");
 // Cuối cùng
-assertTrue(pageHas("Email hoặc mật khẩu không đúng."), "Khong thay thong bao: ...");
+click(DETAIL_SIZE);                                   // bắt buộc chọn size (main.js chặn submit)
+for (int i = 1; i < qty; i++) click(DETAIL_PLUS);     // ô số lượng readonly → bấm +
+click(DETAIL_ADD);
+waitCartToast();                                      // chờ AJAX xong: "Đã thêm sản phẩm vào giỏ hàng."
 ```
-Lý do: nếu không có phần tử thì `findElement` ném `NoSuchElementException` → bị tính **Error**. `pageHas` chờ 5 giây rồi trả về true/false → nếu sai chỉ là **Failure**.
+Lý do: ô số lượng `readonly`, form chặn khi chưa chọn size, và giỏ hàng thêm bằng **AJAX** (không tải lại trang) nên mở `/cart` ngay sẽ chưa có hàng.
 
-### c) Ô số lượng trong giỏ hàng
+### c) Unit test controller (Mockito) cho nhiều controller
 ```java
 // AI sinh
-By CART_QTY = By.cssSelector(".qty-stepper input");
-// Cuối cùng
-By CART_QTY = By.cssSelector(".qty-stepper > input");
-```
-Lý do: bên trong nút +/− có `input type=hidden` → AI chọn nhầm ô ẩn.
-
-### d) Unit test controller (Mockito)
-```java
-// AI sinh
-@InjectMocks AppController controller;
+@InjectMocks AuthController controller;
 @Mock AccountDAO accountDAO;
-// Cuối cùng: tự gán DAO giả bằng reflection
-Field f = AppController.class.getDeclaredField("accountDAO");
-f.setAccessible(true);
-f.set(controller, accountDAO);
+// Cuối cùng: ControllerTestBase tự quét mọi field DAO/Service (kể cả kế thừa từ BaseController)
+for (Class<?> c = controller.getClass(); c != HttpServlet.class; c = c.getSuperclass())
+    for (Field f : c.getDeclaredFields())
+        if (f.getType().getPackageName().equals("vn.celineclosset.dao")) { f.setAccessible(true); f.set(controller, mock(f.getType())); }
 ```
-Lý do: các DAO trong `AppController` là field `private final` khởi tạo sẵn → `@InjectMocks` của Mockito **bỏ qua field final**, nên test vẫn gọi DB thật.
+Lý do: DAO là field `protected final` khởi tạo sẵn trong `BaseController` → `@InjectMocks` **bỏ qua field final**, test sẽ gọi SQL Server thật. `ProductController` còn có field `categoryDAO` trùng tên với lớp cha → phải duyệt từng lớp.
+
+### d) Gọi doGet/doPost
+AI gọi thẳng `controller.doGet(req, resp)` → lỗi biên dịch *has protected access* khi dùng kiểu generic. Em đổi thành `controller.service(req, resp)` (public) và giả lập `req.getMethod()` = "GET"/"POST" để HttpServlet tự gọi doGet/doPost.
 
 ### e) Chọn test case thầy chỉ định
-AI đề xuất `@Suite @SelectMethod("celine.tests.LoginTest#TC02_saiMatKhau")` → khó gõ. Em đổi thành 1 dòng `CHAY_TC = "TC02, TC39"` trong `BaseTest` + extension `KiemSoatTest` (ExecutionCondition) tự bỏ qua các TC còn lại.
+Giữ cách 1 dòng `CHAY_TC = "TC02, TC39"` trong `BaseTest` + extension `KiemSoatTest` (ExecutionCondition) tự bỏ qua các TC còn lại; chạy được cả UT và TC.
