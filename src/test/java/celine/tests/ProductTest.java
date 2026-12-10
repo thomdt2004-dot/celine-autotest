@@ -30,8 +30,8 @@ public class ProductTest extends BaseTest {
     void TC29_tenVaGia() {
         open("products");
         for (WebElement c : driver.findElements(CARD)) {
-            assertFalse(c.findElement(CARD_NAME).getText().isBlank(), "Co san pham khong co ten");
-            assertTrue(money(c.findElement(CARD_PRICE).getText()) > 0, "Co san pham gia <= 0");
+            assertFalse(c.findElement(CARD_NAME).getDomProperty("textContent").isBlank(), "Co san pham khong co ten");
+            assertTrue(money(c.findElement(CARD_PRICE).getDomProperty("textContent")) > 0, "Co san pham gia <= 0");
         }
     }
 
@@ -82,7 +82,7 @@ public class ProductTest extends BaseTest {
         assertEquals(ten.toUpperCase(), text(H1).toUpperCase(), "Tieu de khong doi theo danh muc");
         assertTrue(count(CARD) > 0, "Danh muc khong co san pham nao");
         for (WebElement c : driver.findElements(CARD))
-            assertEquals(ten.toUpperCase(), c.findElement(CARD_CATEGORY).getText().trim().toUpperCase(), "Co san pham sai danh muc");
+            assertEquals(ten.toUpperCase(), c.findElement(CARD_CATEGORY).getDomProperty("textContent").trim().toUpperCase(), "Co san pham sai danh muc");
     }
 
     @Test @Order(36) @DisplayName("TC36 - Xem chi tiet san pham")

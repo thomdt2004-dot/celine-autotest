@@ -120,7 +120,10 @@ public class BaseTest {
 
     protected void click(WebElement e) {
         WebElement html = driver.findElement(By.tagName("html"));
-        e.click();
+        // cuon phan tu ra giua man hinh (tranh bi header co dinh / nut chat noi che mat)
+        ((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView({block:'center'})", e);
+        try { e.click(); }
+        catch (ElementClickInterceptedException biChe) { ((JavascriptExecutor) driver).executeScript("arguments[0].click()", e); }
         try { new WebDriverWait(driver, Duration.ofSeconds(3)).until(ExpectedConditions.stalenessOf(html)); }
         catch (RuntimeException noNavigation) { /* nut khong chuyen trang (vd form bi trinh duyet chan) */ }
         closeAlert();
@@ -236,10 +239,10 @@ public class BaseTest {
 
     /** Cho thong bao "Da them san pham vao gio hang." (gio hang them bang AJAX, khong tai lai trang). */
     protected void waitCartToast() {
-        wait.until(d -> {
-            var t = d.findElements(By.cssSelector("[data-cart-toast]"));
-            return !t.isEmpty() && !t.get(0).getText().isBlank() && !t.get(0).getText().startsWith("Đang");
-        });
+        // doc textContent (thong bao tu an sau 2,6 giay nen khong dung getText)
+        String msg = String.valueOf(wait.until(d -> ((JavascriptExecutor) d).executeScript(
+                "const t = document.querySelector('[data-cart-toast]'); return t && t.textContent.trim() ? t.textContent.trim() : null;")));
+        if (!msg.startsWith("Đã thêm")) throw new AssertionError("Them vao gio that bai: " + msg);
     }
 
     protected List<WebElement> cells(int column) {
