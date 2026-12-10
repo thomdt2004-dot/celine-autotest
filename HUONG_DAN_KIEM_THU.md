@@ -51,8 +51,11 @@ testng.xml                             chạy riêng TestNG (nếu cài plugin T
    Web ở địa chỉ khác thì sửa `URL` trong `BaseTest.java` hoặc thêm VM argument `-Dbase.url=http://localhost:8080/TenKhac/`.
 4. **Chạy TC thầy chỉ định:** mở `BaseTest.java`, sửa `CHAY_TC = "TC02, UT05, TC51";` → Ctrl+S → chuột phải `src/test/java` → `Run As → JUnit Test`. TC không được chọn hiện **Skipped**. Để `""` = chạy tất cả.
 5. Máy yếu: thêm VM argument `-Dheadless=true` để Chrome chạy ẩn (vẫn chụp ảnh).
+   Khi chạy có giao diện, Chrome tự phóng to cửa sổ, thu nhỏ nội dung còn 80% cho thấy trọn trang (`-Dzoom=0.9` để to hơn) và cuộn tới ô đang nhập.
+   Muốn xem chậm từng bước để demo: `-DstepDelayMs=500` (nghỉ 0,5 giây sau mỗi bước).
 6. Xong → chuột phải project → Refresh: `reports/ExtentReport.html` (mở bằng Chrome) và ảnh chụp chia 2 folder:
    `screenshots/pass/` (TC đạt, tên `..._PASS.png`) và `screenshots/fail/` (TC phát hiện bug, tên `..._FAIL.png`).
+7. **Báo cáo ra Console:** mỗi test in 1 dòng `[PASS]` / `[FAIL] … -> lý do`, cuối cùng in `TONG KET: … | Pass … | Fail …` và danh sách bug.
 
 ## 5. Chạy bằng Maven (giống CI)
 ```
@@ -60,7 +63,12 @@ mvn test -Dgroups=unit            # chỉ unit test (không cần web)
 mvn test -Dgroups=smoke           # nhóm smoke (JUnit @Tag("smoke") + TestNG groups="smoke")
 mvn test -Dtc=TC02,UT05           # chạy đúng mã TC
 mvn test -Dheadless=true          # tất cả
+mvn verify -Pui -DbaseUrl=http://localhost:8080/celine-closset-web/ -DstepDelayMs=500   # chỉ Selenium, chạy chậm để xem
+mvn test -Punit                   # chỉ unit test (giống -Dgroups=unit)
 ```
+**Trong Eclipse (Run As → Maven build… → ô Goals, KHÔNG gõ chữ `mvn`):**
+`verify -Pui -DbaseUrl=http://localhost:8080/celine-closset-web/ -DstepDelayMs=500`
+(Không cần `-Dtestng.suite=…`: phần Selenium viết bằng JUnit 5, dự án không có file `testng-frontend.xml`.)
 
 ## 6. Failure ≥ 1, Error = 0
 - **Failure** = `assert` sai → bug của web. **Error** = script gặp exception.
@@ -81,7 +89,7 @@ mvn test -Dheadless=true          # tất cả
 ## 7. GitHub Actions
 - Push vào `main` → chạy tất cả; Pull request → chạy nhóm smoke; tab **Actions → Run workflow** → chọn `all`/`smoke` hoặc nhập mã TC.
 - Máy CI dựng **SQL Server 2022 thật** (service container), chạy `database/CELINE_CLOSET_DATABASE.sql`, rồi `ci/start-web.sh` build war và chạy Tomcat 11.
-- Báo cáo: mở lần chạy → mục **Artifacts** → tải `extent-report` (Extent Report + ảnh) và `surefire-report`.
+- Báo cáo: tab Summary có bảng tổng kết; log bước "Chay test" có từng dòng `[PASS]`/`[FAIL]`; mục **Artifacts** → tải `extent-report` (Extent Report + ảnh) và `surefire-report`.
 
 ## 8. Lưu ý dữ liệu
 - Test tạo dữ liệu thật trong DB: tài khoản `auto…@test.vn`, vài đơn hàng của `customer@demo.vn`; sản phẩm `AUTO SP …` được tự xóa mềm sau mỗi test admin. TC24 đổi SĐT rồi tự trả lại.

@@ -17,7 +17,23 @@
         <groups></groups>
         <!-- Ma TC can chay, vd -Dtc=TC02,UT05 (de trong = tat ca) -->
         <tc></tc>
+        <!-- Dia chi web va thoi gian nghi giua cac buoc Selenium: -DbaseUrl=... -DstepDelayMs=500 -->
+        <baseUrl>http://localhost:8080/celine-closset-web/</baseUrl>
+        <stepDelayMs>0</stepDelayMs>
     </properties>
+
+    <profiles>
+        <!-- -Pui : chi chay test giao dien Selenium (TC01-TC58) -->
+        <profile>
+            <id>ui</id>
+            <properties><groups>ui</groups></properties>
+        </profile>
+        <!-- -Punit : chi chay unit test (UT, NG) - khong can mo web -->
+        <profile>
+            <id>unit</id>
+            <properties><groups>unit</groups></properties>
+        </profile>
+    </profiles>
 
     <dependencyManagement>
         <dependencies>
@@ -94,6 +110,12 @@
             <artifactId>junit-jupiter</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- JUnit Platform Launcher: de in bao cao ra Console (celine.base.BaoCaoConsole) -->
+        <dependency>
+            <groupId>org.junit.platform</groupId>
+            <artifactId>junit-platform-launcher</artifactId>
+            <scope>test</scope>
+        </dependency>
         <!-- TestNG + TestNG Engine: chay test TestNG chung voi JUnit (group "smoke" duoc hieu nhu @Tag) -->
         <dependency>
             <groupId>org.testng</groupId>
@@ -155,6 +177,8 @@
                     </includes>
                     <systemPropertyVariables>
                         <tc>${tc}</tc>
+                        <baseUrl>${baseUrl}</baseUrl>
+                        <stepDelayMs>${stepDelayMs}</stepDelayMs>
                     </systemPropertyVariables>
                     <!-- Mockito tren Java 21+ -->
                     <argLine>-XX:+EnableDynamicAgentLoading -Xshare:off</argLine>

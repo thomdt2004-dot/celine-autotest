@@ -31,7 +31,12 @@ public class BaseTest {
 
     // ===================== CAU HINH (doi khi chay: -Dbase.url=...) =====================
     // Context root cua web la "celine-closset-web" (xem .settings/org.eclipse.wst.common.component)
-    protected static final String URL = cfg("base.url", "http://localhost:8080/celine-closset-web/");
+    // Doi dia chi: -Dbase.url=... hoac -DbaseUrl=... (co hay khong co dau / cuoi deu duoc)
+    protected static final String URL = slash(cfg("baseUrl", cfg("base.url", "http://localhost:8080/celine-closset-web/")));
+    // Nghi giua cac buoc (mili giay) de xem/demo cho ro, vd -DstepDelayMs=500. Mac dinh 0 = chay nhanh.
+    protected static final long STEP_DELAY = Long.parseLong(cfg("stepDelayMs", "0"));
+    // Thu nho giao dien Chrome de thay tron trang (1 = 100%), vd -Dzoom=0.8. Chi ap dung khi KHONG chay headless.
+    protected static final String ZOOM = cfg("zoom", "0.8");
     // Tai khoan mau trong database/CELINE_CLOSET_DATABASE.sql
     protected static final String CUSTOMER = cfg("customer.email", "customer@demo.vn"), PASS = cfg("customer.pass", "Customer@123");
     protected static final String ADMIN = "admin@celineclosset.vn", ADMIN_PASS = "Admin@123";
@@ -72,11 +77,14 @@ public class BaseTest {
     @BeforeEach
     void setUp(TestInfo info) {
         test = extent.createTest(info.getDisplayName());
-        ChromeOptions op = new ChromeOptions().addArguments("--lang=vi", "--window-size=1366,1300", "--incognito"); // an danh: tat trinh quan ly mat khau
+        ChromeOptions op = new ChromeOptions().addArguments("--lang=vi", "--incognito"); // an danh: tat trinh quan ly mat khau
         op.setUnhandledPromptBehaviour(UnexpectedAlertBehaviour.ACCEPT);   // tu bam OK hop thoai alert/confirm
-        if (Boolean.getBoolean("headless")) op.addArguments("--headless=new", "--no-sandbox", "--disable-dev-shm-usage");
+        boolean headless = Boolean.getBoolean("headless");
+        if (headless) op.addArguments("--headless=new", "--no-sandbox", "--disable-dev-shm-usage", "--window-size=1366,1300");
+        else op.addArguments("--start-maximized", "--force-device-scale-factor=" + ZOOM);   // to het man hinh + thu nho noi dung vua man hinh
         if (!cfg("chrome.bin", "").isBlank()) op.setBinary(cfg("chrome.bin", ""));
         driver = new ChromeDriver(op);                                       // Selenium Manager tu tai ChromeDriver
+        if (!headless) driver.manage().window().maximize();
         wait = new WebDriverWait(driver, Duration.ofSeconds(10));
     }
 
@@ -111,12 +119,26 @@ public class BaseTest {
     // ===================== Ham dung chung =====================
     static String cfg(String key, String def) { return System.getProperty(key, def); }
 
-    protected void open(String path) { driver.get(URL + path); }
+    static String slash(String url) { return url.endsWith("/") ? url : url + "/"; }
+
+    protected void open(String path) { driver.get(URL + path); pause(); }
+
+    /** Nghi STEP_DELAY mili giay (neu co) de nguoi xem thay ro tung buoc. */
+    protected void pause() {
+        if (STEP_DELAY > 0) try { Thread.sleep(STEP_DELAY); } catch (InterruptedException ignored) { Thread.currentThread().interrupt(); }
+    }
+
+    /** Cuon phan tu ra giua man hinh de thay ro (va tranh bi header co dinh che). */
+    protected void scrollTo(WebElement e) {
+        ((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView({block:'center'})", e);
+    }
 
     protected void type(By by, String s) {
         WebElement e = wait.until(ExpectedConditions.visibilityOfElementLocated(by));
+        scrollTo(e);
         e.clear();
         e.sendKeys(s);
+        pause();
     }
 
     /** Bam va cho trang moi tai xong (neu nut lam chuyen trang). */
@@ -125,13 +147,14 @@ public class BaseTest {
     protected void click(WebElement e) {
         WebElement html = driver.findElement(By.tagName("html"));
         // cuon phan tu ra giua man hinh (tranh bi header co dinh / nut chat noi che mat)
-        ((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView({block:'center'})", e);
+        scrollTo(e);
         try { e.click(); }
         catch (ElementClickInterceptedException biChe) { ((JavascriptExecutor) driver).executeScript("arguments[0].click()", e); }
         try { new WebDriverWait(driver, Duration.ofSeconds(3)).until(ExpectedConditions.stalenessOf(html)); }
         catch (RuntimeException noNavigation) { /* nut khong chuyen trang (vd form bi trinh duyet chan) */ }
         closeAlert();
         wait.until(d -> "complete".equals(((JavascriptExecutor) d).executeScript("return document.readyState")));
+        pause();
     }
 
     /** Dong hop thoai alert (neu co), vd alert do lo hong XSS bat len. */
